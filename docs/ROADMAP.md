@@ -40,13 +40,13 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 | Maths: shapes, measuring with everyday objects | Building fences and garden beds measured in steps | ⏳ |
 | Music: steady beat, tá / ti-ti rhythms | Hens pecking in rhythm; watering in time with the beat | ⏳ |
 | Music: so-mi and la | Reward chime (so-mi-so-do) ✅; an animal choir echo game | ⏳ |
-| Environment (part of other subjects in grades 1–2): seasons, plants, animals, weather | Crops grow day by day ✅; seasons, weather, folk festivals (Márton-nap, Mikulás, Farsang, Húsvét) | ⏳ |
+| Environment (part of other subjects in grades 1–2): seasons, plants, animals, weather | Crops grow day by day ✅; farm animals in the barn with their sounds ✅; seasons, weather, folk festivals (Márton-nap, Mikulás, Farsang, Húsvét) | ⏳ |
 
 ## Milestones
 - **v0.1 – vertical slice ✅ (this version)**
   Farm map, Nagyi, a 10-step tutorial quest that teaches T, sowing / watering / harvesting, the apple tree, sleeping and days, saving, settings, voice, music.
 - **v0.2 – GBA-style art ✅** (240×160 screen, redrawn characters, terrain, house, tree, forest, signpost with a first word to read: KERT)
-- **Bigger village with rooms ✅** (your home, Nagyi's thatched cottage and a barn. Walk into a door to go inside. You sleep in your own bed, and every piece of furniture says its name and first letter: *ágy – Á*, *kemence – K*, *cica – C*)
+- **Bigger village with rooms ✅** (your home, Nagyi's thatched cottage and a barn, all with rooms inside. Walk into a door to go in. You sleep in your own bed. Every piece of furniture and every animal says its name and first letter: *ágy – Á*, *kemence – K*, *tehén – T* ("Múú!"), *tyúk – Ty*)
 - **Washed-out palette ✅** (soft, low-saturation colours across the game, buttons and app icon)
 - **v0.3 – playtesting**
   - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.

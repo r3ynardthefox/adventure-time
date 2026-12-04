@@ -28,6 +28,9 @@ export const numberAttr = (n) => (n === 2 ? 'két' : numberWord(n));
 export const ordinal = (n) => ORD[n - 1] ?? `${n}.`;
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const withArticle = (w) => (/^[aáeéiíoóöőuúüű]/i.test(w) ? 'az ' : 'a ') + w;
+// The first letter of a word, Hungarian digraphs included (sz, cs, gy...).
+export const firstLetter = (w) => cap(w.slice(0, /^dzs/i.test(w) ? 3 : /^(cs|dz|gy|ly|ny|sz|ty|zs)/i.test(w) ? 2 : 1).toLowerCase());
+export const letterLine = (letter) => `${letter} betűvel kezdődik.`;
 
 const has = (game, fn) => Object.values(game.s.field).some(fn);
 

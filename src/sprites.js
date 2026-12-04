@@ -4,7 +4,7 @@
 // Grid helpers (shapes + auto-outline). Nothing is loaded from disk.
 import { Grid } from './gfx.js';
 import { buildBuildings } from './buildings.js';
-import { glyph } from './font.js';
+import { glyph, textWidth } from './font.js';
 
 // ---------------------------------------------------------------- characters
 // 16x24 frames. Rows 21-22 are the feet; the hitbox sits on the bottom 16px.
@@ -290,7 +290,6 @@ function bush(berries = false) {
   return g.outline('k');
 }
 
-
 function fenceH() {
   const g = new Grid(16, 16);
   g.rect(0, 6, 16, 2, 'n').rect(0, 11, 16, 2, 'n').rect(0, 6, 16, 1, 'w').rect(0, 11, 16, 1, 'w');
@@ -533,7 +532,7 @@ function buildIcons() {
 export function letterIcon(letter) {
   // Digraphs like "Sz" get a wider card so both letters stay big.
   const gls = [...letter].map(glyph);
-  const tw = gls.reduce((a, gl) => a + gl.w * 2, 0) + (gls.length - 1) * 2;
+  const tw = textWidth(letter, 2);
   const ys = gls.flatMap((gl) => gl.px.map((p) => p[1]));
   const minY = Math.min(0, ...ys), th = (Math.max(6, ...ys) - minY + 1) * 2;
   const w = Math.max(16, tw + 6), h = Math.max(16, th + 2);
@@ -601,7 +600,7 @@ export function buildArt() {
       field: mapVals(edges(['g', 'G', 'M']), C),
     },
     trees: { oak: C(treeOak()), pine: C(treePine()), birch: C(treeBirch()) },
-    ...buildBuildings(),
+    ...toCanvases(buildBuildings({ foliage })),
     icons: {},
   };
   for (const [k, g] of Object.entries(icons)) art.icons[k] = C(g);
@@ -609,3 +608,8 @@ export function buildArt() {
 }
 
 function mapVals(o, fn) { return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fn(v)])); }
+// Grids anywhere inside nested objects/arrays become canvases.
+function toCanvases(v) {
+  if (v instanceof Grid) return v.toCanvas();
+  return Array.isArray(v) ? v.map(toCanvases) : mapVals(v, toCanvases);
+}

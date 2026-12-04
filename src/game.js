@@ -1,4 +1,4 @@
-import { TILE as T, MAPS, DOORS, groundOf, firstLetter, PLAYER_START, BED_SPOT, NAGYI_POS, TREE_APPLES, TREE_KINDS, CHAR_OFFSET, buildObjects } from './world.js';
+import { TILE as T, MAPS, groundOf, arrival, START, WAKE, FIELD_KEYS, TREE_APPLES, TREE_KINDS, CHAR_OFFSET, buildObjects } from './world.js';
 import { buildArt, letterIcon } from './sprites.js';
 import { drawText, textWidth, wrapText } from './font.js';
 import { PAL } from './palette.js';
@@ -7,7 +7,7 @@ import { sfx, audioSettings, setSound, setMusic, startMusic } from './audio.js';
 import { say, stopSpeech } from './speech.js';
 import {
   STEPS, CROPS, GIFTS, INTRO, FREE_CHAT, FREE_GOAL, SLEEP_STEPS,
-  numberWord, numberAttr, ordinal, cap, withArticle,
+  numberWord, numberAttr, ordinal, cap, withArticle, firstLetter, letterLine,
 } from './quests.js';
 
 // The view size in game pixels. It adapts to the phone so the screen fills
@@ -19,21 +19,18 @@ const MAX_APPLES = 5;
 const SPEED = 52; // px per second
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const IDLE_SEQ = [0, 0, 0, 0, 0, 0, 1];
 
-// Map layout version: bump when the farm map changes so old saves are moved over.
-const MAP_VER = 2;
 // Places on the camera axis: centre a map that is smaller than the view.
 const camAxis = (p, view, size) => (size <= view ? Math.round((size - view) / 2) : Math.round(clamp(p - view / 2, 0, size - view)));
 
 function newState() {
-  const field = {}, farm = MAPS.farm;
-  for (let y = 0; y < farm.h; y++) for (let x = 0; x < farm.w; x++) {
-    if (farm.tile(x, y) === 'p') field[`${x},${y}`] = { tilled: false, wet: false, crop: null };
-  }
+  const field = {};
+  for (const k of FIELD_KEYS) field[k] = { tilled: false, wet: false, crop: null };
   return {
-    v: 1, mapVer: MAP_VER, day: 1, step: 0, hearts: 0, treeApples: MAX_APPLES,
+    v: 1, day: 1, step: 0, hearts: 0, treeApples: MAX_APPLES,
     inv: { apple: 0, tok: 0, repa: 0, eper: 0 },
-    field, map: 'farm', px: PLAYER_START.x, py: PLAYER_START.y, dir: 'down',
+    field, map: START.map, px: START.x, py: START.y, dir: START.dir,
     sound: true, music: true,
   };
 }
@@ -73,18 +70,19 @@ export class Game {
     this.objCache = {};
     this.appleTree = this.objectsFor('farm').find((o) => o.apples);
     this.setMap(this.s.map);
-    if (this.blocked(this.s.px, this.s.py)) this.placeAt('farm', PLAYER_START.x, PLAYER_START.y, 'down');
+    if (this.blocked(this.s.px, this.s.py)) this.placeAt(START);
   }
 
   objectsFor(id) { return (this.objCache[id] ||= buildObjects(MAPS[id])); }
   setMap(id) {
-    if (!MAPS[id]) id = 'farm';
+    if (!MAPS[id]) id = START.map;
     this.s.map = id;
     this.M = MAPS[id];
   }
-  placeAt(id, px, py, dir) {
-    this.setMap(id);
-    Object.assign(this.s, { px, py, dir });
+  // Put the player on a spot: { map, x, y, dir } (world.js makes these).
+  placeAt({ map, x, y, dir }) {
+    this.setMap(map);
+    Object.assign(this.s, { px: x, py: y, dir });
   }
 
   setView(w, h) {
@@ -98,21 +96,27 @@ export class Game {
 
   // ------------------------------------------------------------ persistence
   save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.s)); } catch (e) { /* private mode */ }
+    // The garden is saved as a list in plot order, so moving the garden on the map never breaks a save.
+    const d = { ...this.s, field: FIELD_KEYS.map((k) => this.s.field[k]) };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* private mode */ }
   }
   load() {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (!d || d.v !== 1) return false;
       const b = newState();
-      if (d.mapVer !== MAP_VER) {
-        // the first map was one tile smaller on each side: move the garden over, start by the house
-        const moved = {};
-        for (const [k, v] of Object.entries(d.field || {})) { const [x, y] = k.split(',').map(Number); moved[`${x + 1},${y + 1}`] = v; }
-        Object.assign(d, { field: moved, mapVer: MAP_VER, map: 'farm', px: PLAYER_START.x, py: PLAYER_START.y, dir: 'down' });
+      let field = {};
+      if (Array.isArray(d.field)) FIELD_KEYS.forEach((k, i) => { field[k] = d.field[i]; });
+      else {
+        // Older saves keyed plots by map position. The very first map was one tile
+        // smaller on each side (no mapVer), so its garden moves over by one.
+        const shift = d.mapVer ? 0 : 1;
+        for (const [k, v] of Object.entries(d.field || {})) { const [x, y] = k.split(',').map(Number); field[`${x + shift},${y + shift}`] = v; }
+        if (shift) Object.assign(d, { map: START.map, px: START.x, py: START.y, dir: START.dir });
       }
+      delete d.mapVer;
       this.s = { ...b, ...d, inv: { ...b.inv, ...d.inv }, field: b.field };
-      for (const k in b.field) if (d.field?.[k]) this.s.field[k] = { ...b.field[k], ...d.field[k] };
+      for (const k in b.field) if (field[k]) this.s.field[k] = { ...b.field[k], ...field[k] };
       return true;
     } catch (e) { return false; }
   }
@@ -145,7 +149,7 @@ export class Game {
     this.s = newState();
     this.s.sound = sound;
     this.s.music = music;
-    this.setMap('farm');
+    this.setMap(this.s.map);
     this.save();
     this.showDialog(INTRO);
   }
@@ -345,14 +349,14 @@ export class Game {
 
   // ------------------------------------------------------------ world logic
   hitbox(px, py) { return { x0: px + 3, y0: py + 10, x1: px + 13, y1: py + 16 }; }
-  nagyiBox() { return { x0: NAGYI_POS.x + 2, y0: NAGYI_POS.y + 8, x1: NAGYI_POS.x + 14, y1: NAGYI_POS.y + 16 }; }
-  nagyiHere() { return this.M.id === 'farm'; }
+  // Nagyi stands wherever the current map puts her (only the farm, for now).
+  nagyiBox() { const n = this.M.nagyi; return { x0: n.x + 2, y0: n.y + 8, x1: n.x + 14, y1: n.y + 16 }; }
   blocked(px, py) {
     const h = this.hitbox(px, py);
     for (const [x, y] of [[h.x0, h.y0], [h.x1 - 0.01, h.y0], [h.x0, h.y1 - 0.01], [h.x1 - 0.01, h.y1 - 0.01]]) {
       if (this.M.solid(Math.floor(x / T), Math.floor(y / T))) return true;
     }
-    if (!this.nagyiHere()) return false;
+    if (!this.M.nagyi) return false;
     const n = this.nagyiBox();
     return h.x0 < n.x1 && h.x1 > n.x0 && h.y0 < n.y1 && h.y1 > n.y0;
   }
@@ -368,12 +372,9 @@ export class Game {
     const step = SPEED * dt;
     const nx = s.px + dx * step, ny = s.py + dy * step;
     if (!this.blocked(nx, ny)) { s.px = nx; s.py = ny; return; }
-    // Walking into a door goes inside; walking down off the door mat goes out.
-    if (dy < 0) {
-      const t = this.target(), door = DOORS[this.M.tile(t.tx, t.ty)];
-      if (door?.to) { this.enterDoor(door.to); return; }
-    }
-    if (dy > 0 && this.onMat()) { this.leaveRoom(); return; }
+    // Walking into a door (a house door, or a room's way out below the mat) goes through it.
+    const t = this.target(), to = this.M.doorTo(t.tx, t.ty);
+    if (to) { this.goThrough(to); return; }
     // Corner assist: if we are nearly lined up with a gap, slide into it.
     for (let o = 1; o <= 6; o++) {
       for (const sgn of [1, -1]) {
@@ -394,31 +395,24 @@ export class Game {
     const f = this.feetTile(), [vx, vy] = DIRV[this.s.dir];
     return { tx: f.x + vx, ty: f.y + vy };
   }
-  onMat() {
-    const e = this.M.entry, f = this.feetTile();
-    return !!e && f.x === e.tx && f.y === e.ty;
-  }
   facingNagyi() {
-    if (!this.nagyiHere()) return false;
+    if (!this.M.nagyi) return false;
     const s = this.s, [vx, vy] = DIRV[s.dir];
     const fx = s.px + 8 + vx * 10, fy = s.py + 13 + vy * 10;
     const n = this.nagyiBox();
     if (fx >= n.x0 - 3 && fx <= n.x1 + 3 && fy >= n.y0 - 6 && fy <= n.y1 + 3) return true;
     const t = this.target();
-    return t.tx === NAGYI_POS.x / T && t.ty === NAGYI_POS.y / T;
+    return t.tx === this.M.nagyi.x / T && t.ty === this.M.nagyi.y / T;
   }
   contextAction() {
     if (this.facingNagyi()) return { kind: 'talk', icon: 'speech' };
     const { tx, ty } = this.target();
-    if (!this.M.outdoor) {
-      if (this.onMat() && this.s.dir === 'down') return { kind: 'exit', icon: 'house' };
-      const f = this.M.furnAt(tx, ty);
-      if (!f) return null;
-      if (f.bed) return { kind: 'bed', icon: 'moon' };
-      return { kind: 'furn', icon: 'speech', f };
-    }
+    const to = this.M.doorTo(tx, ty);
+    if (to) return { kind: 'door', icon: 'house', to };
+    const f = this.M.furnAt(tx, ty);
+    if (f?.bed) return { kind: 'bed', icon: 'moon' };
+    if (f?.name) return { kind: 'furn', icon: 'speech', f };
     const ch = this.M.tile(tx, ty);
-    if (DOORS[ch]) return DOORS[ch].to ? { kind: 'enter', icon: 'house', to: DOORS[ch].to } : { kind: 'closed', icon: 'speech', text: DOORS[ch].closed };
     if (ch === 'T') return this.s.treeApples > 0 ? { kind: 'shake', icon: 'apple' } : { kind: 'treeEmpty', icon: null };
     if (ch === 'P' || ch === 'Y' || ch === 'Q') return { kind: 'treeName', icon: 'speech', name: TREE_KINDS[ch].name };
     if (ch === 'S') return { kind: 'sign', icon: 'speech' };
@@ -453,9 +447,7 @@ export class Game {
         sfx.wrong();
         say('Elfogyott az alma. Holnap újra lesz!');
         break;
-      case 'enter': this.enterDoor(a.to); break;
-      case 'exit': this.leaveRoom(); break;
-      case 'closed': sfx.wrong(); say(a.text); break;
+      case 'door': this.goThrough(a.to); break;
       case 'bed':
         if (this.sleepAllowed()) this.askSleep();
         else this.notSleepy();
@@ -497,31 +489,24 @@ export class Game {
     }
     this.save();
   }
-  // Rooms: every piece of furniture says its name and its first letter.
+  // Rooms: every piece of furniture (and every animal) says its name and its first letter.
   nameThing(f) {
     const L = firstLetter(f.name);
     sfx.pop();
     const x = (f.tx + f.w / 2) * T - 8, y = f.wall ? f.oy - 4 : (f.ty + f.h) * T - 30;
     this.pop(`letter:${L}`, x, y);
-    say(`${f.cat ? 'Miau! ' : ''}Ez egy ${f.name}. ${L} betűvel kezdődik.`);
+    say(`${f.sound ? f.sound + ' ' : ''}Ez egy ${f.name}. ${letterLine(L)}`);
   }
-  async warp(id, tx, ty, dir) {
+  // Go through a door into map `to`, arriving beside the door that leads back.
+  async goThrough(to) {
     this.busy++;
     sfx.select();
     await this.fadeTo(1, 0.2);
-    this.placeAt(id, tx * T, ty * T, dir);
+    this.placeAt(arrival(to, this.M.id));
     this.walkT = 0;
     this.save();
     await this.fadeTo(0, 0.25);
     this.busy--;
-  }
-  enterDoor(id) {
-    const e = MAPS[id].entry;
-    this.warp(id, e.tx, e.ty, 'up');
-  }
-  leaveRoom() {
-    const x = this.M.exitTo;
-    this.warp(x.map, x.tx, x.ty, 'down');
   }
   sleepAllowed() {
     const st = this.curStep();
@@ -550,7 +535,7 @@ export class Game {
     sfx.sleep();
     await this.fadeTo(1, 1.0);
     this.night();
-    this.placeAt('home', BED_SPOT.x, BED_SPOT.y, 'down');
+    this.placeAt(WAKE);
     this.save();
     await this.wait(0.7);
     await this.fadeTo(0, 0.9);
@@ -592,7 +577,7 @@ export class Game {
         if (!n) continue;
         s.inv[k] = 0;
         s.hearts += n;
-        const tail = `${gift.letter} betűvel kezdődik. Köszönöm!`;
+        const tail = `${letterLine(gift.letter)} Köszönöm!`;
         if (n > 1 && n <= 8) {
           const words = [];
           for (let i = 1; i <= n; i++) words.push(numberWord(i));
@@ -683,6 +668,11 @@ export class Game {
     for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) drawText(this.g, str, x + ox * s, y + oy * s, line, s);
     drawText(this.g, str, x, y, fill, s);
   }
+  // A small down-pointing triangle, w px wide at the top.
+  arrowDown(x, y, w, col) {
+    this.g.fillStyle = col;
+    for (let i = 0; 2 * i < w; i++) this.g.fillRect(x + i, y + i, w - 2 * i, 1);
+  }
   drawIcon(name, x, y, scale = 1) {
     const img = this.icon(name);
     if (img) this.g.drawImage(img, Math.round(x), Math.round(y), img.width * scale, img.height * scale);
@@ -713,13 +703,16 @@ export class Game {
   drawTile(M, tx, ty, x, y) {
     const ch = M.tile(tx, ty);
     if (ch === null) return;
-    const A = this.art.tiles, E = this.art.edges, g = this.g;
-    if (!M.outdoor) {
+    const g = this.g;
+    if (M.style !== 'farm') {
       const R = this.art.room[M.style];
-      g.drawImage(ch === 'W' ? (ty === 0 ? R.wallTop : R.wallLow) : ch === 'X' ? R.mat : R.floor, x, y);
+      const img = ch === 'W' ? (ty === 0 ? R.wallTop : R.wallLow) : ch === 'X' ? R.mat : ch === '.' ? R.floor : null;
+      if (img) g.drawImage(img, x, y);
+      // a blinking arrow below the door mat shows the way out
+      else if (ch === 'E' && Math.floor(this.t * 2) % 2 === 0) this.arrowDown(x + 4, y + 2, 8, PAL.w);
       return;
     }
-    const tileAt = M.tile;
+    const A = this.art.tiles, E = this.art.edges;
     const anim = Math.floor(this.t * 1.5) % 2;
     if (ch === 'B') {
       // the bottom edge is a hedge in front of the farm; elsewhere dark forest floor
@@ -741,14 +734,14 @@ export class Game {
     const kind = groundOf(ch);
     if (kind !== 'grass') {
       for (const [side, nx, ny] of [['n', 0, -1], ['s', 0, 1], ['w', -1, 0], ['e', 1, 0]]) {
-        const other = groundOf(tileAt(tx + nx, ty + ny));
+        const other = groundOf(M.tile(tx + nx, ty + ny));
         if (other === null) continue;
         const show = kind === 'water' ? other !== 'water' : other === 'grass';
         if (show) g.drawImage(E[kind][side], x, y);
       }
     }
     if (ch === 'F') {
-      const F = (dx, dy) => tileAt(tx + dx, ty + dy) === 'F';
+      const F = (dx, dy) => M.tile(tx + dx, ty + dy) === 'F';
       const mask = (F(0, -1) ? 1 : 0) | (F(1, 0) ? 2 : 0) | (F(0, 1) ? 4 : 0) | (F(-1, 0) ? 8 : 0);
       g.drawImage(A.fence[mask], x, y);
     } else if (ch === 'S') g.drawImage(A.sign, x, y);
@@ -766,37 +759,22 @@ export class Game {
     const cx = opts.cam ? opts.cam.x : camAxis(s.px + 8, W, M.w * T);
     const cy = opts.cam ? opts.cam.y : camAxis(s.py + 16, H, M.h * T);
     this.cam = { x: cx, y: cy };
-    const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T);
-    for (let ty = y0; ty <= y0 + Math.ceil(H / T); ty++) {
-      for (let tx = x0; tx <= x0 + Math.ceil(W / T); tx++) this.drawTile(M, tx, ty, tx * T - cx, ty * T - cy);
+    const x0 = Math.max(0, Math.floor(cx / T)), y0 = Math.max(0, Math.floor(cy / T));
+    const x1 = Math.min(M.w - 1, Math.floor((cx + W) / T)), y1 = Math.min(M.h - 1, Math.floor((cy + H) / T));
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) this.drawTile(M, tx, ty, tx * T - cx, ty * T - cy);
     }
-    // soft shadows on the ground under tall objects
+    // things lying on the floor or hanging on the wall: drawn under everyone
+    for (const o of this.objectsFor(M.id)) if (o.kind === 'decor') g.drawImage(this.propImage(o), o.px - cx, o.top - cy);
+    // soft shadows on the ground under tall objects in view
+    const ents = this.visibleObjects(M, cx, cy);
     g.fillStyle = 'rgba(60,66,72,0.25)';
-    for (const o of this.objectsFor(M.id)) {
+    for (const { o } of ents) {
       if (o.kind === 'tree') {
         const w = o.img === 'oak' ? 30 : 18;
         g.fillRect(o.cx - w / 2 - cx, o.base - 4 - cy, w, 3);
         g.fillRect(o.cx - w / 2 + 3 - cx, o.base - 1 - cy, w - 6, 1);
-      } else if (o.kind === 'building') {
-        g.fillRect(o.b.tx * T + 4 - cx, o.base - 2 - cy, o.b.w * T - 8, 2);
-      } else {
-        g.fillRect(o.f.tx * T + 2 - cx, o.base - 2 - cy, o.f.w * T - 4, 2);
-      }
-    }
-    if (!M.outdoor) {
-      // rugs on the floor, pictures and windows on the wall
-      for (const f of M.furniture) {
-        if (!f.flat && !f.wall) continue;
-        const img = this.art.furn[f.img];
-        const x = f.tx * T + Math.round((f.w * T - img.width) / 2) - cx;
-        g.drawImage(img, x, (f.wall ? f.oy : f.ty * T + Math.round((f.h * T - img.height) / 2)) - cy);
-      }
-      // a blinking arrow under the door mat shows the way out
-      if (Math.floor(this.t * 2) % 2 === 0) {
-        const ax = M.entry.tx * T + 8 - cx, ay = (M.entry.ty + 1) * T + 2 - cy;
-        g.fillStyle = PAL.w;
-        for (let i = 0; i < 4; i++) g.fillRect(ax - 4 + i, ay + i, 8 - i * 2, 1);
-      }
+      } else g.fillRect(o.d.tx * T + o.inset - cx, o.base - 2 - cy, o.d.w * T - o.inset * 2, 2);
     }
 
     // highlight the tile the A button will act on
@@ -807,10 +785,10 @@ export class Game {
       for (const [ox, oy, w, h] of [[0, 0, 4, 1], [0, 0, 1, 4], [12, 0, 4, 1], [15, 0, 1, 4], [0, 15, 4, 1], [0, 12, 1, 4], [12, 15, 4, 1], [15, 12, 1, 4]]) g.fillRect(x + ox, y + oy, w, h);
     }
 
-    const ents = this.visibleObjects(M, cx, cy);
-    if (!opts.hidePlayer && M.id === 'farm') ents.push(
-      { y: NAGYI_POS.y + 16, draw: () => {
-        const x = NAGYI_POS.x - cx, y = NAGYI_POS.y - cy;
+    const n = M.nagyi;
+    if (!opts.hidePlayer && n) ents.push(
+      { y: n.y + 16, draw: () => {
+        const x = n.x - cx, y = n.y - cy;
         this.shadow(x, y);
         g.drawImage(this.art.nagyi, x, y - CHAR_OFFSET - (Math.floor(this.t * 1.5) % 2));
       } },
@@ -853,23 +831,39 @@ export class Game {
       g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), 1, 1);
     }
   }
+  // A prop's current image. On first use the art and its position are worked
+  // out once and kept on the object: centred on its footprint, standing on
+  // its base line (or hanging at oy on the wall, or centred on the floor).
+  propImage(o) {
+    if (!o.art) {
+      const d = o.d, art = this.art[o.set][d.img], img = Array.isArray(art) ? art[0] : art;
+      o.art = art;
+      o.px = d.tx * T + Math.round((d.w * T - img.width) / 2);
+      o.top = o.kind === 'prop' ? o.base - img.height : d.wall ? d.oy : d.ty * T + Math.round((d.h * T - img.height) / 2);
+      o.pw = img.width;
+      o.ph = img.height;
+    }
+    if (!Array.isArray(o.art)) return o.art;
+    // animals: mostly frame 0, now and then frame 1 (a blink, a tail swish, a peck)
+    const seq = o.d.seq || IDLE_SEQ;
+    return o.art[seq[Math.floor(this.t * 3 + o.d.tx * 1.7) % seq.length]];
+  }
   // Tall objects in view, as depth-sortable draw calls (sorted by base line).
   visibleObjects(M, cx, cy) {
     const g = this.g, out = [];
     for (const o of this.objectsFor(M.id)) {
-      if (o.kind === 'building' || o.kind === 'furn') {
-        const d = o.b || o.f;
-        const img = o.b ? this.art.buildings[d.img] : this.art.furn[d.img];
-        const x = d.tx * T + Math.round((d.w * T - img.width) / 2) - cx, y = o.base - img.height - cy;
-        if (x > W || x < -img.width || y > H || y < -img.height) continue;
-        out.push({ y: o.base, draw: () => g.drawImage(img, x, y) });
+      if (o.kind === 'decor') continue;
+      if (o.kind === 'prop') {
+        const img = this.propImage(o), x = o.px - cx, y = o.top - cy;
+        if (x > W || x < -o.pw || y > H || y < -o.ph) continue;
+        out.push({ o, y: o.base, draw: () => g.drawImage(img, x, y) });
         continue;
       }
       const img = this.art.trees[o.img];
       const shake = o.apples && this.treeShake > 0 ? Math.round(Math.sin(this.t * 70)) : 0;
       const x = o.cx - img.width / 2 - cx + shake, y = o.base - img.height + 2 - cy;
       if (x > W || x < -img.width || y > H || y < -img.height) continue;
-      out.push({ y: o.base, draw: () => {
+      out.push({ o, y: o.base, draw: () => {
         g.drawImage(img, x, y);
         if (!o.apples) return;
         for (let i = 0; i < this.s.treeApples && i < TREE_APPLES.length; i++) {
@@ -978,9 +972,7 @@ export class Game {
     });
     const countDone = !line.count || d.revealed >= line.count.n;
     if (d.shown >= line.text.length && countDone && Math.floor(this.t * 3) % 2 === 0) {
-      const ax = W - 18, ay = by + 36;
-      g.fillStyle = PAL.R;
-      g.fillRect(ax, ay, 7, 1); g.fillRect(ax + 1, ay + 1, 5, 1); g.fillRect(ax + 2, ay + 2, 3, 1); g.fillRect(ax + 3, ay + 3, 1, 1);
+      this.arrowDown(W - 18, by + 36, 7, PAL.R);
     }
   }
 
@@ -1034,6 +1026,6 @@ export class Game {
       this.drawIcon('btnA', x + 3, oy + 136);
       this.textS(st, x + 21, oy + 141);
     }
-    this.textS('v0.6', W - 22, H - 10, PAL.w, PAL.k);
+    this.textS('v0.7', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

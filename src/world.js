@@ -9,7 +9,7 @@
 //   H building (solid)   D door of your home   N door of Nagyi's house   R barn door (closed)
 //   T apple tree trunk   P pine   Y birch   Q oak   u bush   o rock   S signpost
 // Room legend:
-//   W wall   . floor   X door mat (walk down here to go outside)
+//   W wall   . floor   X door mat   E way out (walk down off the mat)   (space) nothing
 export const TILE = 16;
 
 const FARM = [
@@ -39,7 +39,7 @@ const FARM = [
   'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
 ];
 
-const ROOM = [
+const ROOM_ROWS = [
   'WWWWWWWWWW',
   'WWWWWWWWWW',
   '..........',
@@ -48,13 +48,25 @@ const ROOM = [
   '..........',
   '..........',
   '....X.....',
+  '    E     ',
 ];
 
-const FARM_SOLID = new Set(['B', 'H', 'D', 'N', 'R', 'T', 'P', 'Y', 'Q', 'u', 'F', '~', 'S', 'o']);
+const BARN_ROWS = [
+  'WWWWWWWWWWWW',
+  'WWWWWWWWWWWW',
+  '............',
+  '............',
+  '............',
+  '............',
+  '............',
+  '.....X......',
+  '     E      ',
+];
 
 // Furniture: img names a sprite in art.furn; tx/ty/w/h is the footprint in
 // tiles. `wall` pieces hang on the back wall (oy = px from the top of the
-// room), `flat` pieces lie on the floor and can be walked over.
+// room), `flat` pieces lie on the floor and can be walked over. A piece with
+// a name says it and its first letter; `sound` is said first (animals).
 const piece = (img, tx, ty, name, more = {}) => ({ img, tx, ty, w: 1, h: 1, name, ...more });
 
 const HOME_FURN = [
@@ -73,7 +85,7 @@ const HOME_FURN = [
 
 const NAGYI_FURN = [
   piece('kemence', 1, 2, 'kemence', { w: 2 }),
-  piece('cat', 3, 2, 'cica', { cat: true }),
+  piece('cat', 3, 2, 'cica', { sound: 'Miau!' }),
   piece('shelf', 4, 0, 'polc', { w: 2, h: 2, wall: true, oy: 10 }),
   piece('clock', 6, 0, 'óra', { h: 2, wall: true, oy: 7 }),
   piece('windowNagyi', 7, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
@@ -86,46 +98,82 @@ const NAGYI_FURN = [
   piece('rugNagyi', 3, 5, null, { w: 4, h: 2, flat: true }),
 ];
 
-function makeMap(id, rows, extra) {
-  const m = { id, rows, w: rows[0].length, h: rows.length, furniture: [], ...extra };
-  rows.forEach((r, i) => { if (r.length !== m.w) console.warn(`${id} row ${i} has ${r.length} tiles`); });
-  m.tile = (x, y) => (x < 0 || y < 0 || x >= m.w || y >= m.h ? null : rows[y][x]);
-  // furniture lookup by tile (walls included, rugs not)
-  m.at = {};
-  for (const f of m.furniture) {
+const BARN_FURN = [
+  piece('cow', 1, 2, 'tehén', { w: 2, sound: 'Múú!' }),
+  piece('stall', 3, 2, null, { h: 2 }),
+  piece('horse', 4, 2, 'ló', { w: 2, sound: 'Nyihaha!' }),
+  piece('stall', 6, 2, null, { h: 2 }),
+  piece('hay', 7, 2, 'széna', { w: 2 }),
+  piece('trough', 9, 2, 'vályú', { w: 2 }),
+  piece('horseshoe', 7, 0, 'patkó', { h: 2, wall: true, oy: 4 }),
+  piece('windowBarn', 2, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
+  piece('windowBarn', 9, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
+  piece('pig', 1, 5, 'malac', { w: 2, sound: 'Röf, röf!' }),
+  piece('sheep', 8, 5, 'bárány', { w: 2, sound: 'Bee!' }),
+  piece('hen', 10, 6, 'tyúk', { sound: 'Kot-kot-kodács!', seq: [0, 1, 0, 1, 0, 0, 0, 0] }),
+  piece('chicks', 9, 7, 'csibe', { sound: 'Csip-csip!' }),
+];
+
+function makeMap(id, rows, { solid, doors = {}, furniture = [], buildings = [], ...extra }) {
+  const w = rows[0].length, h = rows.length;
+  rows.forEach((r, i) => { if (r.length !== w) console.warn(`${id} row ${i} has ${r.length} tiles`); });
+  const solidChars = new Set(solid);
+  // furniture by tile index (walls included, rugs not)
+  const furn = new Array(w * h).fill(null);
+  for (const f of furniture) {
     if (f.flat) continue;
-    for (let y = f.ty; y < f.ty + f.h; y++) for (let x = f.tx; x < f.tx + f.w; x++) m.at[`${x},${y}`] = f;
+    for (let y = f.ty; y < f.ty + f.h; y++) for (let x = f.tx; x < f.tx + f.w; x++) furn[y * w + x] = f;
   }
-  m.furnAt = (x, y) => m.at[`${x},${y}`] || null;
-  m.solid = (x, y) => {
-    const ch = m.tile(x, y);
-    if (ch === null) return true;
-    if (m.outdoor) return FARM_SOLID.has(ch);
-    return ch === 'W' || !!m.furnAt(x, y);
+  const tile = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? null : rows[y][x]);
+  const furnAt = (x, y) => (tile(x, y) === null ? null : furn[y * w + x]);
+  return {
+    id, w, h, furniture, buildings, ...extra,
+    tile,
+    furnAt,
+    doorTo: (x, y) => doors[tile(x, y)] || null,
+    solid: (x, y) => { const ch = tile(x, y); return ch === null || solidChars.has(ch) || !!furnAt(x, y); },
   };
-  return m;
 }
 
 export const MAPS = {
   farm: makeMap('farm', FARM, {
-    outdoor: true,
+    style: 'farm',
+    solid: 'BHDNRTPYQuF~So',
+    doors: { D: 'home', N: 'nagyi', R: 'barn' },
     // Buildings are drawn as single big sprites standing on their H tiles.
     buildings: [
       { img: 'home', tx: 2, ty: 2, w: 5, h: 5 },
       { img: 'barn', tx: 20, ty: 2, w: 6, h: 5 },
       { img: 'cottage', tx: 2, ty: 16, w: 5, h: 5 },
     ],
+    nagyi: { x: 6 * TILE, y: 12 * TILE },
   }),
-  home: makeMap('home', ROOM, { style: 'home', furniture: HOME_FURN, entry: { tx: 4, ty: 7 }, exitTo: { map: 'farm', tx: 4, ty: 7 } }),
-  nagyi: makeMap('nagyi', ROOM, { style: 'nagyi', furniture: NAGYI_FURN, entry: { tx: 4, ty: 7 }, exitTo: { map: 'farm', tx: 4, ty: 21 } }),
+  home: makeMap('home', ROOM_ROWS, { style: 'home', solid: 'W E', doors: { E: 'farm' }, furniture: HOME_FURN }),
+  nagyi: makeMap('nagyi', ROOM_ROWS, { style: 'nagyi', solid: 'W E', doors: { E: 'farm' }, furniture: NAGYI_FURN }),
+  barn: makeMap('barn', BARN_ROWS, { style: 'barn', solid: 'W E', doors: { E: 'farm' }, furniture: BARN_FURN }),
 };
 
-// Doors on the farm, by map letter.
-export const DOORS = {
-  D: { to: 'home' },
-  N: { to: 'nagyi' },
-  R: { closed: 'A pajta most zárva van. Majd egyszer kinyitjuk!' },
-};
+// Where you appear in map `to` when you come from map `from`: next to the
+// door that leads back, on the first free side (below for houses, above for
+// a room's way out), facing away from the door.
+const SIDES = [[0, 1, 'down'], [0, -1, 'up'], [-1, 0, 'left'], [1, 0, 'right']];
+export function arrival(to, from) {
+  const m = MAPS[to];
+  for (let y = 0; y < m.h; y++) {
+    for (let x = 0; x < m.w; x++) {
+      if (m.doorTo(x, y) !== from) continue;
+      for (const [dx, dy, dir] of SIDES) if (!m.solid(x + dx, y + dy)) return { map: to, x: (x + dx) * TILE, y: (y + dy) * TILE, dir };
+    }
+  }
+  throw new Error(`no door from ${from} into ${to}`);
+}
+// A new game starts outside your front door; you wake up beside your bed.
+export const START = arrival('farm', 'home');
+const bed = MAPS.home.furniture.find((f) => f.bed);
+export const WAKE = { map: 'home', x: (bed.tx + bed.w) * TILE, y: (bed.ty + bed.h - 1) * TILE, dir: 'down' };
+// The garden plots in reading order; saves store the field in this order.
+export const FIELD_KEYS = [];
+for (let y = 0; y < MAPS.farm.h; y++) for (let x = 0; x < MAPS.farm.w; x++) if (MAPS.farm.tile(x, y) === 'p') FIELD_KEYS.push(`${x},${y}`);
 
 // What kind of ground a tile has (used for soft borders between grounds).
 export function groundOf(ch) {
@@ -136,16 +184,6 @@ export function groundOf(ch) {
   return 'grass';
 }
 
-// The first letter of a word, Hungarian digraphs included (sz, cs, gy...).
-export function firstLetter(word) {
-  const w = word.toLowerCase();
-  const n = w.startsWith('dzs') ? 3 : /^(cs|dz|gy|ly|ny|sz|ty|zs)/.test(w) ? 2 : 1;
-  return w.charAt(0).toUpperCase() + w.slice(1, n);
-}
-
-export const PLAYER_START = { x: 4 * TILE, y: 7 * TILE };
-export const BED_SPOT = { x: 2 * TILE, y: 3 * TILE };
-export const NAGYI_POS = { x: 6 * TILE, y: 12 * TILE };
 // Character sprites are 16x24; they are drawn this many px above their tile.
 export const CHAR_OFFSET = 8;
 
@@ -162,18 +200,16 @@ export const TREE_APPLES = [[12, 26], [34, 24], [23, 12], [17, 33], [30, 33]];
 // Stable pseudo-random number in [0,1) for a tile, so the forest is the same every visit.
 export const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 997 / 997;
 
-// Everything tall that needs depth sorting: buildings, trees and the forest
-// border on the farm; standing furniture in a room.
+// Everything drawn on top of the ground: buildings and furniture ("props",
+// one sprite on a footprint of tiles), trees, and the forest border.
 export function buildObjects(m) {
   const objs = [];
-  if (!m.outdoor) {
-    for (const f of m.furniture) if (!f.flat && !f.wall) objs.push({ kind: 'furn', f, base: (f.ty + f.h) * TILE });
-    return objs;
-  }
-  for (const b of m.buildings) objs.push({ kind: 'building', b, base: (b.ty + b.h) * TILE });
+  for (const b of m.buildings) objs.push({ kind: 'prop', set: 'buildings', d: b, base: (b.ty + b.h) * TILE, inset: 4 });
+  // rugs and wall pieces are 'decor': drawn flat, never in front of anyone
+  for (const f of m.furniture) objs.push({ kind: f.flat || f.wall ? 'decor' : 'prop', set: 'furn', d: f, base: (f.ty + f.h) * TILE, inset: 2 });
   for (let y = 0; y < m.h; y++) {
     for (let x = 0; x < m.w; x++) {
-      const ch = m.rows[y][x];
+      const ch = m.tile(x, y);
       if (TREE_KINDS[ch]) {
         objs.push({ kind: 'tree', img: TREE_KINDS[ch].img, apples: !!TREE_KINDS[ch].apples, tx: x, ty: y, cx: x * TILE + 8, base: (y + 1) * TILE });
       } else if (ch === 'B') {
