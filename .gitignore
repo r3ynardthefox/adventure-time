@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 *.log
+
+# private notes stay on this machine
+STATUS.md
+TODO.md
