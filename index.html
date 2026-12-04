@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Betűkert">
+  <meta name="theme-color" content="#e9d7b4">
+  <meta name="description" content="Betűkert – barátságos kertészkedős játék első osztályosoknak.">
+  <title>Betűkert</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="device">
+    <div id="screen-area">
+      <div id="bezel">
+        <canvas id="screen" width="160" height="144" aria-label="Játéktér"></canvas>
+      </div>
+    </div>
+    <div id="controls">
+      <div id="dpad" aria-label="Irányok">
+        <div class="arm up"><i></i></div>
+        <div class="arm down"><i></i></div>
+        <div class="arm left"><i></i></div>
+        <div class="arm right"><i></i></div>
+        <div class="hub"></div>
+      </div>
+      <div id="ab">
+        <button class="btn round b" data-btn="b" aria-label="B gomb">B</button>
+        <button class="btn round a" data-btn="a" aria-label="A gomb">A</button>
+      </div>
+      <div id="small">
+        <div class="pill-wrap"><button class="btn pill" data-btn="select" aria-label="Select: feladat"></button><span>SELECT</span></div>
+        <div class="pill-wrap"><button class="btn pill" data-btn="start" aria-label="Start: menü"></button><span>START</span></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

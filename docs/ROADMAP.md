@@ -1,0 +1,76 @@
+# Betűkert – plan and roadmap
+
+## Constraints
+- **Target device:** iPhone 13 mini, in Safari or added to the home screen. Portrait, touch.
+- **Team:** one developer. **Budget:** zero. Any art, sound or voice that doesn't exist as a free asset is generated.
+- **Release:** a static site on GitHub Pages.
+
+## Design pillars
+1. **Works without reading.** Every line is spoken; every task is a row of pictures; the action the A button will do is always shown above the player.
+2. **No failure.** No timers, no losing, no punishments. A wrong answer gets a gentle hint and another try.
+3. **Short sessions.** One in-game day takes about 5–10 minutes, and going to bed saves the game, so there is a natural place to stop.
+4. **Learning is the gameplay.** Picking seeds is phonics, giving apples is counting, the reward chime is so-mi.
+5. **Reading grows into the game.** Later versions show only words made from letters the child has already learned.
+
+## Technical decisions (v0.1)
+| Topic | Decision | Why |
+|---|---|---|
+| Engine | Plain JS and Canvas 2D, no build step | GitHub Pages hosting, instant load, nothing to install |
+| Resolution | 160×144, scaled by whole numbers | Retro look; pixels stay sharp |
+| Controls | Game Boy layout: D-pad, A, B, SELECT, START, plus tapping the screen | What you asked for; the tap support helps the youngest players |
+| Art | Generated in code (`sprites.js`) with one palette | Free, consistent, easy to change |
+| Font | Hand-made bitmap font with á é í ó ö ő ú ü ű | Most free pixel fonts lack ő and ű |
+| Voice | Browser text-to-speech in hu-HU (Mariska on iOS) | Free, no files to manage |
+| Audio | Web Audio synthesis | Free, tiny, retro sound |
+| Saving | localStorage on the device | No accounts, GDPR-friendly |
+
+## Curriculum mapping (NAT 2020 / kerettanterv, grade 1)
+Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters in different orders depending on the reading book they use, the **order the letters are taught in will become a setting**.
+
+| Subject | Mechanic in the game | Status |
+|---|---|---|
+| Hungarian: hearing the first sound of a word | Seed picker ("which one starts like *tehén*?"), with seed packets marked T t, R r, E e | ✅ v0.1 (T) |
+| Hungarian: linking sound and letter | Nagyi names the letter of every gift ("Répa! R betűvel kezdődik") | ✅ v0.1 |
+| Hungarian: tracing letters | Trace letters on signs and seed packets with a finger | ⏳ |
+| Hungarian: reading short words | Name signs, market labels, decodable words | ⏳ |
+| Maths: counting up to 20 | Shaking apples (counted aloud), handing them over with a counting animation | ✅ v0.1 |
+| Maths: comparing, adding, subtracting | Market: prices shown as dot icons, "one more / one fewer", giving change | ⏳ |
+| Maths: left/right, above/below | Nagyi's directions ("the left of the well") | ⏳ |
+| Maths: shapes, measuring with everyday objects | Building fences and garden beds measured in steps | ⏳ |
+| Music: steady beat, tá / ti-ti rhythms | Hens pecking in rhythm; watering in time with the beat | ⏳ |
+| Music: so-mi and la | Reward chime (so-mi-so-do) ✅; an animal choir echo game | ⏳ |
+| Environment (part of other subjects in grades 1–2): seasons, plants, animals, weather | Crops grow day by day ✅; seasons, weather, folk festivals (Márton-nap, Mikulás, Farsang, Húsvét) | ⏳ |
+
+## Milestones
+- **v0.1 – vertical slice ✅ (this version)**
+  Farm map, Nagyi, a 10-step tutorial quest that teaches T, sowing / watering / harvesting, the apple tree, sleeping and days, saving, settings, voice, music.
+- **v0.2 – playtesting**
+  - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.
+  - Check text-to-speech quality on iPhone and list the lines that need a real recorded voice.
+  - Track simple numbers per step: time taken, wrong answers, how often they asked to hear a line again.
+- **v0.3 – letters system**
+  - A letter-order setting and a list of learned letters.
+  - One "letter quest" pattern reused for each new letter (a key picture and seeds).
+  - Recorded letter *sounds* (text-to-speech only knows letter names). Record them yourself on a phone, as `.m4a`/`.mp3`.
+  - Letter tracing on a touch screen.
+- **v0.4 – market and maths**
+  - A market stand selling for coins, comparing amounts, adding and subtracting within 10 and then 20.
+- **v0.5 – music**
+  - A rhythm mini-game with tá / ti-ti, and an echo game with so-mi-la.
+- **v0.6 – seasons and the village**
+  - Seasons, weather, new characters (animals), festivals.
+- **v1.0**
+  - A parent/teacher page (progress, letter order), offline support (service worker), polish.
+
+## Free tools if you want to go beyond code-drawn art
+- **Pixel editors:** Pixelorama, LibreSprite, Piskel (all free).
+- **Map editors:** Tiled, LDtk. Export the map as text or JSON for `world.js`.
+- **Sound effects:** jsfxr / Bfxr; **music:** BeepBox, Bosca Ceoil Blue.
+- **Voice:** Piper TTS (free, offline, has Hungarian voices) or recordings of your own voice.
+- **Traditional rhymes and folk songs** are public domain (*Csiga-biga gyere ki*, *Lánc, lánc, eszterlánc*…), but arrangements and recordings are not. Arrange them yourself.
+
+## Known limits in v0.1
+- Text-to-speech says letter *names* ("té"), not letter *sounds* ("t"). That's why the quests compare whole words ("tök – tehén").
+- The voice depends on the device. iOS has a Hungarian voice; desktop Linux or Chrome may not.
+- Seeds are unlimited and there's no money yet.
+- There's no offline support yet (no service worker).

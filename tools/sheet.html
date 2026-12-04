@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="background:#777;margin:8px;font:10px sans-serif">
+<canvas id="c" width="900" height="560" style="image-rendering:pixelated"></canvas>
+<script type="module">
+import { buildArt, letterIcon } from '../src/sprites.js';
+import { drawText } from '../src/font.js';
+const a = buildArt(); const c = document.getElementById('c').getContext('2d'); c.imageSmoothingEnabled=false;
+const S=3; let x=4,y=4;
+const put=(img)=>{ if(x+img.width*S>900){x=4;y+=52;} c.drawImage(img,x,y,img.width*S,img.height*S); x+=img.width*S+6; };
+for(const k of ['down','up','right','left']) a.player[k].forEach(put);
+put(a.nagyi);
+x=4;y+=52;
+for(const v of Object.values(a.tiles)) (Array.isArray(v)?v:[v]).forEach(put);
+x=4;y+=52; put(a.tree); put(a.house);
+x=4;y+=150;
+for(const v of Object.values(a.icons)) put(v);
+put(letterIcon('T')); put(letterIcon('Ő'));
+y+=60;
+c.fillStyle='#fff7e4'; c.fillRect(0,y,900,120);
+c.save(); c.scale(3,3);
+drawText(c,'Árvíztűrő tükörfúrógép! ÁRVÍZTŰRŐ TÜKÖRFÚRÓGÉP',2,(y+8)/3,'#2b2135');
+drawText(c,'abcdefghijklmnopqrstuvwxyz 0123456789 .,!?:-',2,(y+44)/3,'#2b2135');
+drawText(c,'Öntözd meg a kis növényt! Ültess egy magot.',2,(y+80)/3,'#2b2135');
+c.restore();
+</script></body></html>
