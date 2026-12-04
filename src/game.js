@@ -10,7 +10,10 @@ import {
   numberWord, numberAttr, ordinal, cap, withArticle,
 } from './quests.js';
 
-export const W = 240, H = 160; // Game Boy Advance resolution
+// The view size in game pixels. It adapts to the phone so the screen fills
+// the full width with whole-number pixel scaling (about GBA size: ~225-240
+// wide, 160+ tall). ES module exports are live, so importers see updates.
+export let W = 240, H = 160;
 const SAVE_KEY = 'betukert-save-v1';
 const MAX_APPLES = 5;
 const SPEED = 52; // px per second
@@ -62,6 +65,15 @@ export class Game {
     this.act = null;
     this.chatIdx = 0;
     this.cam = { x: 0, y: 0 };
+  }
+
+  setView(w, h) {
+    W = w;
+    H = h;
+    this.buf.width = w;
+    this.buf.height = h;
+    const d = this.dialog;
+    if (d && d.wrapped) d.wrapped = wrapText(d.lines[d.i].text, W - 14 - d.textX);
   }
 
   // ------------------------------------------------------------ persistence
@@ -693,7 +705,7 @@ export class Game {
       for (const [ox, oy, w, h] of [[0, 0, 4, 1], [0, 0, 1, 4], [12, 0, 4, 1], [15, 0, 1, 4], [0, 15, 4, 1], [0, 12, 1, 4], [12, 15, 4, 1], [15, 12, 1, 4]]) g.fillRect(x + ox, y + oy, w, h);
     }
 
-    const ents = [
+    const ents = opts.hidePlayer ? [] : [
       { y: NAGYI_POS.y, draw: () => {
         const x = NAGYI_POS.x - cx, y = NAGYI_POS.y - cy;
         this.shadow(x, y);
@@ -865,29 +877,29 @@ export class Game {
 
   renderTitle() {
     this.renderWorld({ cam: { x: 8, y: 24 }, hidePlayer: true });
-    const g = this.g;
+    const g = this.g, oy = Math.max(0, Math.round((H - 160) / 2));
     g.fillStyle = 'rgba(40,48,56,0.35)';
     g.fillRect(0, 0, W, H);
     const title = 'BETŰKERT';
     const tw = textWidth(title, 3) + 24;
     const tx = Math.round((W - tw) / 2);
-    this.frame(tx, 10, tw, 36, PAL.y);
-    this.textS(title, tx + 12, 21, PAL.R, PAL.o, 3);
+    this.frame(tx, oy + 10, tw, 36, PAL.y);
+    this.textS(title, tx + 12, oy + 21, PAL.R, PAL.o, 3);
     const sub = 'Kertészkedj és tanulj!';
-    this.outlined(sub, Math.round((W - textWidth(sub)) / 2), 52, PAL.w, PAL.k);
+    this.outlined(sub, Math.round((W - textWidth(sub)) / 2), oy + 52, PAL.w, PAL.k);
     const fr = Math.floor(this.t * 2) % 2;
-    g.drawImage(this.art.player.down[fr ? 1 : 0], W / 2 - 40, 66, 32, 48);
-    g.drawImage(this.art.nagyi, W / 2 + 8, 66 - fr, 32, 48);
-    this.drawIcon('pumpkin', W / 2 - 72, 96, 2);
-    this.drawIcon('letter:T', W / 2 + 48, 96, 2);
+    g.drawImage(this.art.player.down[fr ? 1 : 0], W / 2 - 40, oy + 66, 32, 48);
+    g.drawImage(this.art.nagyi, W / 2 + 8, oy + 66 - fr, 32, 48);
+    this.drawIcon('pumpkin', W / 2 - 72, oy + 96, 2);
+    this.drawIcon('letter:T', W / 2 + 48, oy + 96, 2);
     if (Math.floor(this.t * 2) % 2 === 0) {
       const st = this.hasSave ? 'FOLYTATÁS' : 'START';
       const w = textWidth(st) + 26;
       const x = Math.round((W - w) / 2);
-      this.panel(x, 134, w, 20, PAL.y, PAL.d);
-      this.drawIcon('btnA', x + 3, 136);
-      this.textS(st, x + 21, 141);
+      this.panel(x, oy + 134, w, 20, PAL.y, PAL.d);
+      this.drawIcon('btnA', x + 3, oy + 136);
+      this.textS(st, x + 21, oy + 141);
     }
-    this.textS('v0.2', W - 22, H - 10, PAL.w, PAL.k);
+    this.textS('v0.3', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

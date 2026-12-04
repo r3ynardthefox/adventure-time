@@ -16,7 +16,7 @@
 | Topic | Decision | Why |
 |---|---|---|
 | Engine | Plain JS and Canvas 2D, no build step | GitHub Pages hosting, instant load, nothing to install |
-| Resolution | 240×160 (Game Boy Advance), scaled by whole numbers | Handheld-RPG look; pixels stay sharp |
+| Resolution | GBA-sized view whose width matches the phone exactly at a whole-number scale (iPhone 13 mini: 225×225 at 5×), so the screen fills the full width edge to edge | Handheld-RPG look; pixels stay sharp |
 | Art style | GBA-era top-down RPG conventions: 16×24 characters with big heads, 3–4 shade colour ramps, soft ground borders, bumpy tree canopies, framed wooden dialog boxes, text with a drop shadow. Original art only: no assets copied or traced from existing games | Matches the cozy handheld feel while keeping the project free of copyright problems |
 | Controls | Game Boy layout: D-pad, A, B, SELECT, START, plus tapping the screen | What you asked for; the tap support helps the youngest players |
 | Art | Generated in code (`sprites.js`) with one palette | Free, consistent, easy to change |

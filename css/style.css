@@ -27,7 +27,7 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(#efdfc0, #e2cba3);
+  background: linear-gradient(#283038 0, #283038 env(safe-area-inset-top), #efdfc0 env(safe-area-inset-top), #e2cba3);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
@@ -35,22 +35,15 @@ body {
   flex: 0 0 auto;
   display: flex;
   justify-content: center;
-  padding: 10px 6px 0;
-}
-
-#bezel {
-  padding: 6px;
-  background: #4a3f5c;
-  border-radius: 8px 8px 22px 8px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .15), 0 3px 0 #2b2135;
+  background: #283038;
+  box-shadow: 0 4px 0 #4a3f5c;
 }
 
 #screen {
   display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: #2b2135;
-  border-radius: 2px;
+  background: #283038;
 }
 
 /* Buttons fill the rest of the screen, centred like on a handheld. */
