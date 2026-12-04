@@ -339,6 +339,27 @@ function fenceH() {
   return g.outline('k');
 }
 // A fence running north-south, seen from the side: a column of posts.
+// Fence pieces that join up: a stout corner/end post in the middle, with
+// rails (and a post) running off towards each neighbouring fence tile.
+// mask bits: 1 = north, 2 = east, 4 = south, 8 = west.
+function fencePiece(mask) {
+  if (mask === 10) return fenceH();
+  if (mask === 5) return fenceV();
+  const g = new Grid(16, 16);
+  if (mask & 1) g.rect(7, 0, 2, 8, 'n');
+  if (mask & 4) g.rect(7, 8, 2, 8, 'n');
+  if (mask & 8) {
+    g.rect(0, 6, 7, 2, 'n').rect(0, 11, 7, 2, 'n').rect(0, 6, 7, 1, 'w').rect(0, 11, 7, 1, 'w');
+    g.rect(1, 3, 3, 12, 'w').set(2, 2, 'w').rect(3, 4, 1, 11, 'n');
+  }
+  if (mask & 2) {
+    g.rect(9, 6, 7, 2, 'n').rect(9, 11, 7, 2, 'n').rect(9, 6, 7, 1, 'w').rect(9, 11, 7, 1, 'w');
+    g.rect(12, 3, 3, 12, 'w').set(13, 2, 'w').rect(14, 4, 1, 11, 'n');
+  }
+  // the corner post: a little thicker, with a cap
+  g.rect(6, 3, 4, 12, 'w').rect(7, 2, 2, 1, 'w').rect(9, 4, 1, 11, 'n').rect(6, 14, 4, 1, 'n');
+  return g.outline('k');
+}
 function fenceV() {
   const g = new Grid(16, 16);
   g.rect(7, 0, 2, 16, 'n');
@@ -593,6 +614,7 @@ export function buildArt() {
       bushBerry: C(bush(true)),
       fenceH: C(fenceH()),
       fenceV: C(fenceV()),
+      fence: Array.from({ length: 16 }, (_, m) => C(fencePiece(m))),
       sign: C(sign()),
       rock: C(rock()),
       cropSeed: C(cropSeed()),

@@ -669,8 +669,9 @@ export class Game {
       }
     }
     if (ch === 'F') {
-      const vert = (tileAt(tx, ty - 1) === 'F' || tileAt(tx, ty + 1) === 'F') && tileAt(tx - 1, ty) !== 'F' && tileAt(tx + 1, ty) !== 'F';
-      g.drawImage(vert ? A.fenceV : A.fenceH, x, y);
+      const F = (dx, dy) => tileAt(tx + dx, ty + dy) === 'F';
+      const mask = (F(0, -1) ? 1 : 0) | (F(1, 0) ? 2 : 0) | (F(0, 1) ? 4 : 0) | (F(-1, 0) ? 8 : 0);
+      g.drawImage(A.fence[mask], x, y);
     } else if (ch === 'S') g.drawImage(A.sign, x, y);
     else if (ch === 'o') g.drawImage(A.rock, x, y);
     else if (ch === 'u') g.drawImage((tx + ty) % 2 ? A.bushBerry : A.bush, x, y);
