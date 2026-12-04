@@ -1,4 +1,4 @@
-import { TILE as T, MAP_W, MAP_H, SOLID, tileAt, groundOf, PLAYER_START, NAGYI_POS, TREE_POS, HOUSE_POS, TREE_APPLES, CHAR_OFFSET } from './world.js';
+import { TILE as T, MAP_W, MAP_H, SOLID, tileAt, groundOf, PLAYER_START, NAGYI_POS, HOUSE_POS, TREE_APPLES, TREE_KINDS, CHAR_OFFSET, buildObjects } from './world.js';
 import { buildArt, letterIcon } from './sprites.js';
 import { drawText, textWidth, wrapText } from './font.js';
 import { PAL } from './palette.js';
@@ -65,6 +65,8 @@ export class Game {
     this.act = null;
     this.chatIdx = 0;
     this.cam = { x: 0, y: 0 };
+    this.objects = buildObjects();
+    this.appleTree = this.objects.find((o) => o.apples);
   }
 
   setView(w, h) {
@@ -373,6 +375,7 @@ export class Game {
     const { tx, ty } = this.target();
     const ch = tileAt(tx, ty);
     if (ch === 'T') return this.s.treeApples > 0 ? { kind: 'shake', icon: 'apple' } : { kind: 'treeEmpty', icon: null };
+    if (ch === 'P' || ch === 'Y' || ch === 'Q') return { kind: 'treeName', icon: 'speech', name: TREE_KINDS[ch].name };
     if (ch === 'D') return { kind: 'door', icon: 'moon' };
     if (ch === 'S') return { kind: 'sign', icon: 'speech' };
     if (ch === '~') return { kind: 'pond', icon: null, tx, ty };
@@ -398,7 +401,7 @@ export class Game {
         this.treeShake = 0.35;
         sfx.shake();
         sfx.pop();
-        this.pop('apple', TREE_POS.x + 16, TREE_POS.y + 24);
+        this.pop('apple', this.appleTree.cx - 8, this.appleTree.base - 40);
         say(cap(numberWord(s.inv.apple)) + '!');
         this.emit({ type: 'shake' });
         break;
@@ -428,6 +431,7 @@ export class Game {
         this.emit({ type: 'water', crop: f.crop?.type });
         break;
       case 'wet': say('Ezt már megöntözted.'); break;
+      case 'treeName': say(`Ez egy ${a.name}.`); break;
       case 'harvest': {
         const type = f.crop.type;
         f.crop = null;
@@ -638,7 +642,12 @@ export class Game {
     if (ch === null) return;
     const A = this.art.tiles, E = this.art.edges, g = this.g;
     const anim = Math.floor(this.t * 1.5) % 2;
-    if (ch === 'B') { g.drawImage(A.forest, x, y); return; }
+    if (ch === 'B') {
+      // the bottom edge is a hedge in front of the farm; elsewhere dark forest floor
+      if (ty === MAP_H - 1) { g.drawImage(A.grass, x, y); g.drawImage(A.bush, x, y); }
+      else g.drawImage(A.forestFloor, x, y);
+      return;
+    }
     let base = (tx * 7 + ty * 13) % 3 === 0 ? A.grass2 : A.grass;
     let f = null;
     if (ch === ',') base = A.flowers[(anim + tx) % 2];
@@ -664,6 +673,7 @@ export class Game {
       g.drawImage(vert ? A.fenceV : A.fenceH, x, y);
     } else if (ch === 'S') g.drawImage(A.sign, x, y);
     else if (ch === 'o') g.drawImage(A.rock, x, y);
+    else if (ch === 'u') g.drawImage((tx + ty) % 2 ? A.bushBerry : A.bush, x, y);
     else if (f?.crop) {
       const st = f.crop.stage;
       g.drawImage(st === 0 ? A.cropSeed : st === 1 ? A.cropSprout : A['ripe_' + f.crop.type], x, y);
@@ -679,23 +689,15 @@ export class Game {
     for (let ty = y0; ty <= y0 + Math.ceil(H / T); ty++) {
       for (let tx = x0; tx <= x0 + Math.ceil(W / T); tx++) this.drawTile(tx, ty, tx * T - cx, ty * T - cy);
     }
-    // soft shadows under the big objects
-    g.fillStyle = 'rgba(40,48,56,0.22)';
-    g.fillRect(HOUSE_POS.x - cx + 4, HOUSE_POS.y - cy + 46, 58, 2);
-    g.fillRect(TREE_POS.x - cx + 8, TREE_POS.y - cy + 43, 32, 3);
-    g.fillRect(TREE_POS.x - cx + 12, TREE_POS.y - cy + 46, 24, 1);
-
-    g.drawImage(this.art.house, HOUSE_POS.x - cx, HOUSE_POS.y - cy);
-    const shake = this.treeShake > 0 ? Math.round(Math.sin(this.t * 70)) : 0;
-    const tX = TREE_POS.x - cx + shake, tY = TREE_POS.y - cy;
-    g.drawImage(this.art.tree, tX, tY);
-    for (let i = 0; i < s.treeApples && i < TREE_APPLES.length; i++) {
-      const [ax, ay] = TREE_APPLES[i];
-      g.fillStyle = PAL.k; g.fillRect(tX + ax - 1, tY + ay, 5, 3); g.fillRect(tX + ax, tY + ay - 1, 3, 5);
-      g.fillStyle = PAL.r; g.fillRect(tX + ax, tY + ay, 3, 3);
-      g.fillStyle = PAL.R; g.fillRect(tX + ax + 2, tY + ay + 1, 1, 2); g.fillRect(tX + ax + 1, tY + ay + 2, 1, 1);
-      g.fillStyle = PAL.w; g.fillRect(tX + ax, tY + ay, 1, 1);
+    // soft shadows on the ground under tall objects
+    g.fillStyle = 'rgba(40,48,56,0.25)';
+    for (const o of this.objects) {
+      if (o.kind !== 'tree') continue;
+      const w = o.img === 'oak' ? 30 : 18;
+      g.fillRect(o.cx - w / 2 - cx, o.base - 4 - cy, w, 3);
+      g.fillRect(o.cx - w / 2 + 3 - cx, o.base - 1 - cy, w - 6, 1);
     }
+    g.fillRect(HOUSE_POS.x - cx + 4, HOUSE_POS.y - cy + 46, 58, 2);
 
     // highlight the tile the A button will act on
     const a = this.act;
@@ -705,15 +707,16 @@ export class Game {
       for (const [ox, oy, w, h] of [[0, 0, 4, 1], [0, 0, 1, 4], [12, 0, 4, 1], [15, 0, 1, 4], [0, 15, 4, 1], [0, 12, 1, 4], [12, 15, 4, 1], [15, 12, 1, 4]]) g.fillRect(x + ox, y + oy, w, h);
     }
 
-    const ents = opts.hidePlayer ? [] : [
-      { y: NAGYI_POS.y, draw: () => {
+    const ents = this.visibleObjects(cx, cy);
+    if (!opts.hidePlayer) ents.push(
+      { y: NAGYI_POS.y + 16, draw: () => {
         const x = NAGYI_POS.x - cx, y = NAGYI_POS.y - cy;
         this.shadow(x, y);
         g.drawImage(this.art.nagyi, x, y - CHAR_OFFSET - (Math.floor(this.t * 1.5) % 2));
       } },
-    ];
+    );
     if (!opts.hidePlayer) {
-      ents.push({ y: s.py, draw: () => {
+      ents.push({ y: s.py + 16, draw: () => {
         const P = this.art.player[s.dir];
         let fr = 0;
         if (this.moving) {
@@ -750,6 +753,35 @@ export class Game {
       g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), 1, 1);
     }
   }
+  // Tall objects in view, as depth-sortable draw calls (sorted by base line).
+  visibleObjects(cx, cy) {
+    const g = this.g, out = [];
+    for (const o of this.objects) {
+      if (o.kind === 'house') {
+        const x = HOUSE_POS.x - cx, y = HOUSE_POS.y - cy;
+        if (x > W || x < -64 || y > H || y < -48) continue;
+        out.push({ y: o.base, draw: () => g.drawImage(this.art.house, x, y) });
+        continue;
+      }
+      const img = this.art.trees[o.img];
+      const shake = o.apples && this.treeShake > 0 ? Math.round(Math.sin(this.t * 70)) : 0;
+      const x = o.cx - img.width / 2 - cx + shake, y = o.base - img.height + 2 - cy;
+      if (x > W || x < -img.width || y > H || y < -img.height) continue;
+      out.push({ y: o.base, draw: () => {
+        g.drawImage(img, x, y);
+        if (!o.apples) return;
+        for (let i = 0; i < this.s.treeApples && i < TREE_APPLES.length; i++) {
+          const [ax, ay] = TREE_APPLES[i];
+          g.fillStyle = PAL.k; g.fillRect(x + ax - 1, y + ay, 5, 3); g.fillRect(x + ax, y + ay - 1, 3, 5);
+          g.fillStyle = PAL.r; g.fillRect(x + ax, y + ay, 3, 3);
+          g.fillStyle = PAL.R; g.fillRect(x + ax + 2, y + ay + 1, 1, 2); g.fillRect(x + ax + 1, y + ay + 2, 1, 1);
+          g.fillStyle = PAL.w; g.fillRect(x + ax, y + ay, 1, 1);
+        }
+      } });
+    }
+    return out;
+  }
+
   shadow(x, y) {
     const g = this.g;
     g.fillStyle = 'rgba(40,48,56,0.28)';
@@ -876,7 +908,7 @@ export class Game {
   }
 
   renderTitle() {
-    this.renderWorld({ cam: { x: 8, y: 24 }, hidePlayer: true });
+    this.renderWorld({ cam: { x: 8, y: 30 }, hidePlayer: true });
     const g = this.g, oy = Math.max(0, Math.round((H - 160) / 2));
     g.fillStyle = 'rgba(40,48,56,0.35)';
     g.fillRect(0, 0, W, H);
@@ -900,6 +932,6 @@ export class Game {
       this.drawIcon('btnA', x + 3, oy + 136);
       this.textS(st, x + 21, oy + 141);
     }
-    this.textS('v0.3', W - 22, H - 10, PAL.w, PAL.k);
+    this.textS('v0.4', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

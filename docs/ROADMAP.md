@@ -17,7 +17,7 @@
 |---|---|---|
 | Engine | Plain JS and Canvas 2D, no build step | GitHub Pages hosting, instant load, nothing to install |
 | Resolution | GBA-sized view whose width matches the phone exactly at a whole-number scale (iPhone 13 mini: 225×225 at 5×), so the screen fills the full width edge to edge | Handheld-RPG look; pixels stay sharp |
-| Art style | GBA-era top-down RPG conventions: 16×24 characters with big heads, 3–4 shade colour ramps, soft ground borders, bumpy tree canopies, framed wooden dialog boxes, text with a drop shadow. Original art only: no assets copied or traced from existing games | Matches the cozy handheld feel while keeping the project free of copyright problems |
+| Art style | GBA-era RPG conventions in 3/4 view (ground seen from above, everything standing on it seen from the side, depth-sorted so you can walk behind tree tops): 16×24 characters with big heads, three tree kinds (oak, pine, birch), side-view bushes, rocks and fences, 3–4 shade colour ramps, soft ground borders, bumpy tree canopies, framed wooden dialog boxes, text with a drop shadow. Original art only: no assets copied or traced from existing games | Matches the cozy handheld feel while keeping the project free of copyright problems |
 | Controls | Game Boy layout: D-pad, A, B, SELECT, START, plus tapping the screen | What you asked for; the tap support helps the youngest players |
 | Art | Generated in code (`sprites.js`) with one palette | Free, consistent, easy to change |
 | Font | Hand-made bitmap font with á é í ó ö ő ú ü ű | Most free pixel fonts lack ő and ű |

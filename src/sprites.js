@@ -211,24 +211,81 @@ function foliage(g, lobes, { wrap = false } = {}) {
   return g;
 }
 
-function forest() {
-  // Tileable canopy: rows of overlapping lobes, offset like stacked tree tops.
-  return foliage(new Grid(16, 16), [
-    [0, 2, 5.5], [8, 2, 5.5], [16, 2, 5.5],
-    [4, 8, 5.8], [12, 8, 5.8],
-    [0, 14, 5.5], [8, 14, 5.5], [16, 14, 5.5],
-  ], { wrap: true });
+// Dark forest floor under the border trees, so gaps between trunks read as shade.
+function forestFloor() {
+  const g = new Grid(16, 16).rect(0, 0, 16, 16, 'G');
+  g.recolor((x, y) => ((x * 5 + y * 7) % 13 === 0 ? 'j' : (x * 3 + y * 11) % 17 === 0 ? 'g' : undefined));
+  return g;
 }
 
-function tree() {
-  const g = new Grid(48, 48);
-  g.rect(20, 30, 9, 15, 'b').rect(20, 30, 2, 15, 'B').rect(26, 30, 3, 15, 'd');
-  g.rect(16, 42, 4, 3, 'b').rect(29, 42, 4, 3, 'd');
-  g.recolor((x, y, c) => (c === 'b' && x === 23 && y % 4 === 0 ? 'd' : undefined));
-  const canopy = foliage(new Grid(48, 48), [
-    [24, 26, 9], [12, 22, 9], [36, 22, 9], [17, 13, 9], [31, 13, 9], [24, 18, 10], [24, 8, 7],
+// ---- side-view trees (3/4 view: the canopy rises above a visible trunk)
+// Each tree's canopy is shaded lighter at the top-left and darker underneath,
+// and the trunk gets a shadow where the leaves hang over it.
+function trunk(g, cx, top, bottom, w, light = 'B', mid = 'b', dark = 'd') {
+  const x0 = cx - Math.floor(w / 2);
+  g.rect(x0, top, w, bottom - top + 1, mid);
+  g.rect(x0, top, 1, bottom - top + 1, light);
+  g.rect(x0 + w - 2, top, 2, bottom - top + 1, dark);
+  // root flare
+  g.rect(x0 - 2, bottom - 1, 2, 2, mid).rect(x0 + w, bottom - 1, 2, 2, dark);
+  g.rect(x0 - 1, bottom - 2, 1, 1, mid).rect(x0 + w, bottom - 2, 1, 1, dark);
+}
+
+function treeOak() {
+  const g = new Grid(48, 60);
+  trunk(g, 24, 34, 57, 8);
+  g.recolor((x, y, c) => (c === 'b' && (x === 23 || x === 25) && y % 5 === 0 ? 'd' : undefined));
+  const crown = foliage(new Grid(48, 60), [
+    [24, 32, 11], [11, 28, 10], [37, 28, 10], [15, 17, 10], [33, 17, 10], [24, 21, 12], [24, 9, 8],
   ]);
-  g.blit(canopy, 0, 0);
+  // darker underside of the crown
+  crown.recolor((x, y, c) => (c && c !== 'j' && y > 34 ? (c === 'l' ? 'g' : 'G') : undefined));
+  g.blit(crown, 0, 0);
+  // shade on the trunk just under the leaves
+  g.recolor((x, y, c) => ((c === 'b' || c === 'B') && y >= 40 && y <= 42 ? 'd' : undefined));
+  return g.outline('k');
+}
+
+function treePine() {
+  const g = new Grid(32, 60);
+  trunk(g, 16, 44, 57, 4);
+  const tiers = [[16, 46, 30, 15], [16, 34, 24, 8], [16, 22, 18, 2]]; // cx, baseY, width, topY
+  for (const [cx, by, w, ty] of tiers) {
+    const t = new Grid(32, 60);
+    t.poly([[cx, ty], [cx + w / 2, by], [cx - w / 2, by]], 'G');
+    t.recolor((x, y, c) => {
+      if (!c) return;
+      if (y >= by - 2 && (x + (y === by - 1 ? 1 : 0)) % 3 !== 0) return 'j';
+      if (x < cx - 1 - (y - ty) * 0.15) return (x + y) % 2 ? 'g' : (x < cx - 4 ? 'g' : 'G');
+      if (x > cx + 3) return 'j';
+    });
+    // jagged needle tips along the bottom edge
+    for (let x = cx - w / 2 + 1; x < cx + w / 2; x += 3) t.set(x, by, 'j');
+    g.blit(t, 0, 0);
+  }
+  g.set(15, 3, 'l').set(14, 6, 'l').set(13, 15, 'l').set(12, 27, 'l');
+  return g.outline('k');
+}
+
+function treeBirch() {
+  const g = new Grid(32, 60);
+  trunk(g, 16, 28, 57, 5, 'w', 'w', 'n');
+  g.recolor((x, y, c) => ((c === 'w' || c === 'n') && (y * 3 + x) % 7 === 0 && y % 4 < 2 ? 'k' : undefined));
+  const crown = foliage(new Grid(32, 60), [
+    [16, 26, 8], [9, 21, 7], [23, 21, 7], [12, 12, 7], [20, 12, 7], [16, 6, 6], [16, 17, 8],
+  ]);
+  // birch leaves are lighter and more yellow-green
+  crown.recolor((x, y, c) => (c === 'G' ? 'g' : c === 'g' ? 'l' : c === 'l' ? 'y' : undefined));
+  g.blit(crown, 0, 0);
+  return g.outline('k');
+}
+
+// A round shrub seen from the side, sitting on a flat base.
+function bush(berries = false) {
+  const g = new Grid(16, 16);
+  foliage(g, [[5, 10, 5], [11, 10, 5], [8, 7, 5.5]]);
+  g.recolor((x, y, c) => (y > 14 ? null : c && c !== 'j' && y > 11 ? 'G' : undefined));
+  if (berries) for (const [x, y] of [[4, 8], [9, 5], [11, 10], [6, 11]]) g.set(x, y, 'r').set(x + 1, y, 'R');
   return g.outline('k');
 }
 
@@ -281,10 +338,11 @@ function fenceH() {
   for (const x of [1, 5, 9, 13]) g.rect(x, 3, 3, 12, 'w').set(x + 1, 2, 'w').rect(x + 2, 4, 1, 11, 'n');
   return g.outline('k');
 }
+// A fence running north-south, seen from the side: a column of posts.
 function fenceV() {
   const g = new Grid(16, 16);
   g.rect(7, 0, 2, 16, 'n');
-  for (const y of [0, 4, 8, 12]) g.rect(6, y + 1, 4, 3, 'w').rect(9, y + 1, 1, 3, 'n');
+  g.rect(6, 4, 4, 11, 'w').set(7, 3, 'w').set(8, 3, 'w').rect(9, 4, 1, 11, 'n');
   return g.outline('k');
 }
 
@@ -296,13 +354,15 @@ function sign() {
   return g.outline('k');
 }
 
+// A boulder seen from the side: lit top, darker front face, flat base.
 function rock() {
   const g = new Grid(16, 16);
-  g.ellipse(8, 10, 6.5, 4.5, 'n');
-  g.recolor((x, y, c) => (c === 'n' && (y > 11 || x > 11) ? 'N' : undefined));
-  g.set(5, 7, 'w').set(6, 7, 'w').set(5, 8, 'w');
-  g.set(9, 11, 'N').set(10, 10, 'N');
-  return g.outline('K');
+  g.ellipse(8, 11, 6.5, 6, 'n');
+  g.recolor((x, y, c) => (y > 13 ? null : c && y >= 10 ? 'N' : c && x > 10 && y > 7 ? 'N' : undefined));
+  g.rect(3, 9, 10, 1, 'n');
+  g.set(5, 7, 'w').set(6, 6, 'w').set(7, 6, 'w').set(5, 8, 'w');
+  g.set(8, 11, 'K').set(9, 12, 'K');
+  return g.outline('k');
 }
 
 // --------------------------------------------------------------------- crops
@@ -528,7 +588,9 @@ export function buildArt() {
       tilled: C(furrows('M', 'm', 'B')),
       wet: C(furrows('E', 'e', 'M')),
       water: [C(water(0)), C(water(2))],
-      forest: C(forest()),
+      forestFloor: C(forestFloor()),
+      bush: C(bush()),
+      bushBerry: C(bush(true)),
       fenceH: C(fenceH()),
       fenceV: C(fenceV()),
       sign: C(sign()),
@@ -541,10 +603,10 @@ export function buildArt() {
     },
     edges: {
       path: mapVals(edges(['g', 'G', 'u']), C),
-      water: mapVals(edges(['g', 'G', 'X', 'c']), C),
+      water: { ...mapVals(edges(['g', 'G', 'X', 'c']), C), n: C(edge('n', ['g', 'G', 'b', 'd', 'X'])) },
       field: mapVals(edges(['g', 'G', 'M']), C),
     },
-    tree: C(tree()),
+    trees: { oak: C(treeOak()), pine: C(treePine()), birch: C(treeBirch()) },
     house: C(house()),
     icons: {},
   };
