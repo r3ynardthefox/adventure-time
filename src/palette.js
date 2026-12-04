@@ -1,31 +1,40 @@
-// One shared palette. Every sprite is written with these single-letter keys,
-// so the whole game stays visually consistent.
+// One shared palette (GBA-era style: bright, with 3-4 shade ramps per material
+// and colour values on the 15-bit grid the handhelds used).
+// Every sprite is written with these single-letter keys.
 export const PAL = {
-  k: '#2b2135', // outline / ink
-  w: '#fff7e4', // white
-  n: '#c9c1b6', // light grey
-  N: '#857d8f', // grey
-  s: '#f6c69c', // skin
-  p: '#ec8e84', // blush / pink
-  y: '#f8d65c', // yellow
-  o: '#ee8a30', // orange
-  O: '#b4582a', // dark orange
-  r: '#dc4a3c', // red
-  R: '#912d3b', // dark red
-  b: '#a0663a', // brown
-  B: '#d29c5e', // light wood
-  d: '#5e3b2b', // dark brown
-  g: '#6cb04d', // green
-  G: '#3f7d40', // dark green
-  l: '#a9d96b', // light green
-  c: '#82cff0', // light blue
-  C: '#3f80c4', // blue
-  v: '#9070c2', // purple
-  V: '#5f4892', // dark purple
-  t: '#e6c98f', // path sand
-  T: '#c4a067', // path shade
-  m: '#946238', // field soil
-  M: '#6e4429', // field soil dark
-  e: '#6a4230', // wet soil
-  E: '#45291c', // wet soil dark
+  k: '#283038', // outline / ink
+  K: '#505868', // soft dark grey
+  w: '#f8f8f0', // white
+  n: '#c8d0d8', // light grey
+  N: '#8890a8', // grey
+  s: '#f8d0a8', // skin
+  S: '#d89878', // skin shade
+  p: '#f8a090', // blush / pink / roof highlight
+  y: '#f8e068', // yellow
+  Y: '#d0a030', // dark yellow
+  o: '#f89838', // orange
+  O: '#c06020', // dark orange
+  r: '#e85040', // red
+  R: '#a83030', // dark red
+  b: '#b07840', // wood
+  B: '#e0b070', // light wood
+  d: '#704830', // dark wood
+  z: '#a06030', // hair
+  Z: '#704020', // hair shade
+  g: '#78c858', // grass
+  G: '#50a040', // grass shade
+  l: '#b0e078', // grass light
+  j: '#287838', // deep green (foliage outline)
+  c: '#98e0f8', // water light
+  C: '#5098e8', // water
+  X: '#3068c0', // water deep
+  v: '#a080d8', // purple
+  V: '#6850b0', // dark purple
+  t: '#f0d8a0', // path light
+  T: '#d8b878', // path
+  u: '#b09058', // path shade
+  m: '#b88050', // soil
+  M: '#8c5a34', // soil dark
+  e: '#7a4c2c', // wet soil
+  E: '#56341e', // wet soil dark
 };

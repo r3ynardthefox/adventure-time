@@ -1,4 +1,4 @@
-import { TILE as T, MAP_W, MAP_H, SOLID, tileAt, PLAYER_START, NAGYI_POS, TREE_POS, HOUSE_POS, TREE_APPLES } from './world.js';
+import { TILE as T, MAP_W, MAP_H, SOLID, tileAt, groundOf, PLAYER_START, NAGYI_POS, TREE_POS, HOUSE_POS, TREE_APPLES, CHAR_OFFSET } from './world.js';
 import { buildArt, letterIcon } from './sprites.js';
 import { drawText, textWidth, wrapText } from './font.js';
 import { PAL } from './palette.js';
@@ -10,7 +10,7 @@ import {
   numberWord, numberAttr, ordinal, cap, withArticle,
 } from './quests.js';
 
-export const W = 160, H = 144;
+export const W = 240, H = 160; // Game Boy Advance resolution
 const SAVE_KEY = 'betukert-save-v1';
 const MAX_APPLES = 5;
 const SPEED = 52; // px per second
@@ -81,7 +81,6 @@ export class Game {
 
   // ------------------------------------------------------------ helpers
   icon(name) {
-    if (name === 'nagyi') return this.art.nagyi;
     if (name.startsWith('letter:')) return (this.iconCache[name] ||= letterIcon(name.slice(7)));
     return this.art.icons[name];
   }
@@ -143,8 +142,8 @@ export class Game {
   startLine() {
     const d = this.dialog, line = d.lines[d.i];
     d.shown = 0; d.ct = 0; d.revealed = 0;
-    d.textX = line.portrait ? 28 : 8;
-    d.wrapped = wrapText(line.text, 154 - d.textX);
+    d.textX = line.portrait ? 34 : 12;
+    d.wrapped = wrapText(line.text, W - 14 - d.textX);
     if (line.fanfare) sfx.fanfare();
     if (!line.count) say(line.voice || line.text);
     else stopSpeech();
@@ -177,7 +176,7 @@ export class Game {
     const countDone = !line.count || d.revealed >= line.count.n;
     let adv = input.pressed.a, repeat = input.pressed.b;
     for (const t of input.taps) {
-      if (t.x >= 136 && t.y >= 78 && t.y < 98) repeat = true;
+      if (t.x >= W - 30 && t.y >= H - 76 && t.y < H - 48) repeat = true;
       else adv = true;
     }
     if (repeat) this.sayLine(line);
@@ -203,8 +202,8 @@ export class Game {
   pickerLayout() {
     const p = this.picker, n = p.options.length;
     const cw = n >= 4 ? 34 : 40, ch = 52, gap = 4;
-    const pw = n * cw + (n - 1) * gap + 12, px = Math.round((W - pw) / 2), py = 18, ph = ch + 38;
-    const cards = p.options.map((o, i) => ({ x: px + 6 + i * (cw + gap), y: py + 30, w: cw, h: ch }));
+    const pw = n * cw + (n - 1) * gap + 16, ph = ch + 42, px = Math.round((W - pw) / 2), py = Math.round((H - ph) / 2);
+    const cards = p.options.map((o, i) => ({ x: px + 8 + i * (cw + gap), y: py + 32, w: cw, h: ch }));
     return { px, py, pw, ph, cards };
   }
   pickerHighlight() {
@@ -363,6 +362,7 @@ export class Game {
     const ch = tileAt(tx, ty);
     if (ch === 'T') return this.s.treeApples > 0 ? { kind: 'shake', icon: 'apple' } : { kind: 'treeEmpty', icon: null };
     if (ch === 'D') return { kind: 'door', icon: 'moon' };
+    if (ch === 'S') return { kind: 'sign', icon: 'speech' };
     if (ch === '~') return { kind: 'pond', icon: null, tx, ty };
     if (ch === 'p') {
       const f = this.s.field[`${tx},${ty}`];
@@ -386,7 +386,7 @@ export class Game {
         this.treeShake = 0.35;
         sfx.shake();
         sfx.pop();
-        this.pop('apple', TREE_POS.x + 8, TREE_POS.y + 14);
+        this.pop('apple', TREE_POS.x + 16, TREE_POS.y + 24);
         say(cap(numberWord(s.inv.apple)) + '!');
         this.emit({ type: 'shake' });
         break;
@@ -405,6 +405,10 @@ export class Game {
         this.emit({ type: 'till' });
         break;
       case 'plant': this.openSeedPicker(f); break;
+      case 'sign':
+        // A first reading moment: a real word on a sign, read aloud.
+        this.showDialog([{ text: 'KERT', voice: 'A táblán ez áll: kert. K, e, r, t: kert.', icons: ['letter:K', 'letter:E', 'letter:R', 'letter:T'] }], null, 0);
+        break;
       case 'water':
         f.wet = true;
         sfx.water();
@@ -560,6 +564,7 @@ export class Game {
   }
 
   // ------------------------------------------------------------ render
+  // Small rounded box (HUD counters, card faces).
   panel(x, y, w, h, bg = PAL.w, border = PAL.k) {
     const g = this.g;
     g.fillStyle = border;
@@ -568,7 +573,23 @@ export class Game {
     g.fillStyle = bg;
     g.fillRect(x + 1, y + 1, w - 2, h - 2);
   }
+  // Big framed window (dialogs, menus): dark rim, wooden frame, cream paper.
+  frame(x, y, w, h, paper = PAL.w) {
+    const g = this.g;
+    this.panel(x, y, w, h, PAL.B, PAL.d);
+    g.fillStyle = PAL.b;
+    g.fillRect(x + 2, y + h - 2, w - 4, 1);
+    g.fillRect(x + w - 2, y + 2, 1, h - 4);
+    this.panel(x + 3, y + 3, w - 6, h - 6, paper, PAL.b);
+    g.fillStyle = PAL.Y;
+    for (const [px, py] of [[x + 1, y + 1], [x + w - 2, y + 1], [x + 1, y + h - 2], [x + w - 2, y + h - 2]]) g.fillRect(px, py, 1, 1);
+  }
   text(str, x, y, col = PAL.k, s = 1) { return drawText(this.g, str, x, y, col, s); }
+  // Handheld-RPG style text: dark ink with a soft light shadow.
+  textS(str, x, y, col = PAL.k, shadow = PAL.n, s = 1) {
+    drawText(this.g, str, x + s, y + s, shadow, s);
+    return drawText(this.g, str, x, y, col, s);
+  }
   outlined(str, x, y, fill, line, s = 1) {
     for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) drawText(this.g, str, x + ox * s, y + oy * s, line, s);
     drawText(this.g, str, x, y, fill, s);
@@ -592,7 +613,7 @@ export class Game {
       if (this.picker) this.renderPicker();
     }
     if (this.fadeA > 0) {
-      g.fillStyle = `rgba(43,33,53,${this.fadeA})`;
+      g.fillStyle = `rgba(40,48,56,${this.fadeA})`;
       g.fillRect(0, 0, W, H);
     }
     const sc = this.sctx;
@@ -603,28 +624,35 @@ export class Game {
   drawTile(tx, ty, x, y) {
     const ch = tileAt(tx, ty);
     if (ch === null) return;
-    const A = this.art.tiles, g = this.g;
+    const A = this.art.tiles, E = this.art.edges, g = this.g;
+    const anim = Math.floor(this.t * 1.5) % 2;
+    if (ch === 'B') { g.drawImage(A.forest, x, y); return; }
     let base = (tx * 7 + ty * 13) % 3 === 0 ? A.grass2 : A.grass;
     let f = null;
-    if (ch === ',') base = A.flowers;
+    if (ch === ',') base = A.flowers[(anim + tx) % 2];
     else if (ch === '=') base = A.path;
-    else if (ch === '~') base = A.water[Math.floor(this.t * 1.5) % 2];
+    else if (ch === '~') base = A.water[anim];
     else if (ch === 'p') {
       f = this.s.field[`${tx},${ty}`];
       base = !f.tilled ? A.field : f.wet ? A.wet : A.tilled;
     }
     g.drawImage(base, x, y);
-    if (ch === '~') {
-      g.fillStyle = PAL.C;
-      if (tileAt(tx, ty - 1) !== '~') g.fillRect(x, y, 16, 2);
-      if (tileAt(tx, ty + 1) !== '~') g.fillRect(x, y + 15, 16, 1);
-      if (tileAt(tx - 1, ty) !== '~') g.fillRect(x, y, 1, 16);
-      if (tileAt(tx + 1, ty) !== '~') g.fillRect(x + 15, y, 1, 16);
-    } else if (ch === 'B') g.drawImage(A.bush, x, y);
-    else if (ch === 'F') {
+    // soft borders where this ground meets grass (or land, for water)
+    const kind = groundOf(ch);
+    if (kind !== 'grass') {
+      for (const [side, nx, ny] of [['n', 0, -1], ['s', 0, 1], ['w', -1, 0], ['e', 1, 0]]) {
+        const other = groundOf(tileAt(tx + nx, ty + ny));
+        if (other === null) continue;
+        const show = kind === 'water' ? other !== 'water' : other === 'grass';
+        if (show) g.drawImage(E[kind][side], x, y);
+      }
+    }
+    if (ch === 'F') {
       const vert = (tileAt(tx, ty - 1) === 'F' || tileAt(tx, ty + 1) === 'F') && tileAt(tx - 1, ty) !== 'F' && tileAt(tx + 1, ty) !== 'F';
       g.drawImage(vert ? A.fenceV : A.fenceH, x, y);
-    } else if (f?.crop) {
+    } else if (ch === 'S') g.drawImage(A.sign, x, y);
+    else if (ch === 'o') g.drawImage(A.rock, x, y);
+    else if (f?.crop) {
       const st = f.crop.stage;
       g.drawImage(st === 0 ? A.cropSeed : st === 1 ? A.cropSprout : A['ripe_' + f.crop.type], x, y);
     }
@@ -633,12 +661,18 @@ export class Game {
   renderWorld(opts = {}) {
     const g = this.g, s = this.s;
     const cx = opts.cam ? opts.cam.x : Math.round(clamp(s.px + 8 - W / 2, 0, MAP_W * T - W));
-    const cy = opts.cam ? opts.cam.y : Math.round(clamp(s.py + 8 - H / 2 + 10, 0, MAP_H * T - H));
+    const cy = opts.cam ? opts.cam.y : Math.round(clamp(s.py + 8 - H / 2 + 8, 0, MAP_H * T - H));
     this.cam = { x: cx, y: cy };
     const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T);
-    for (let ty = y0; ty <= y0 + H / T + 1; ty++) {
-      for (let tx = x0; tx <= x0 + W / T + 1; tx++) this.drawTile(tx, ty, tx * T - cx, ty * T - cy);
+    for (let ty = y0; ty <= y0 + Math.ceil(H / T); ty++) {
+      for (let tx = x0; tx <= x0 + Math.ceil(W / T); tx++) this.drawTile(tx, ty, tx * T - cx, ty * T - cy);
     }
+    // soft shadows under the big objects
+    g.fillStyle = 'rgba(40,48,56,0.22)';
+    g.fillRect(HOUSE_POS.x - cx + 4, HOUSE_POS.y - cy + 46, 58, 2);
+    g.fillRect(TREE_POS.x - cx + 8, TREE_POS.y - cy + 43, 32, 3);
+    g.fillRect(TREE_POS.x - cx + 12, TREE_POS.y - cy + 46, 24, 1);
+
     g.drawImage(this.art.house, HOUSE_POS.x - cx, HOUSE_POS.y - cy);
     const shake = this.treeShake > 0 ? Math.round(Math.sin(this.t * 70)) : 0;
     const tX = TREE_POS.x - cx + shake, tY = TREE_POS.y - cy;
@@ -647,6 +681,7 @@ export class Game {
       const [ax, ay] = TREE_APPLES[i];
       g.fillStyle = PAL.k; g.fillRect(tX + ax - 1, tY + ay, 5, 3); g.fillRect(tX + ax, tY + ay - 1, 3, 5);
       g.fillStyle = PAL.r; g.fillRect(tX + ax, tY + ay, 3, 3);
+      g.fillStyle = PAL.R; g.fillRect(tX + ax + 2, tY + ay + 1, 1, 2); g.fillRect(tX + ax + 1, tY + ay + 2, 1, 1);
       g.fillStyle = PAL.w; g.fillRect(tX + ax, tY + ay, 1, 1);
     }
 
@@ -662,7 +697,7 @@ export class Game {
       { y: NAGYI_POS.y, draw: () => {
         const x = NAGYI_POS.x - cx, y = NAGYI_POS.y - cy;
         this.shadow(x, y);
-        g.drawImage(this.art.nagyi, x, y - (Math.floor(this.t * 1.5) % 2));
+        g.drawImage(this.art.nagyi, x, y - CHAR_OFFSET - (Math.floor(this.t * 1.5) % 2));
       } },
     ];
     if (!opts.hidePlayer) {
@@ -675,21 +710,21 @@ export class Game {
         }
         const x = Math.round(s.px) - cx, y = Math.round(s.py) - cy;
         this.shadow(x, y);
-        g.drawImage(P[fr], x, y);
+        g.drawImage(P[fr], x, y - CHAR_OFFSET);
       } });
     }
     ents.sort((p, q) => p.y - q.y).forEach((e) => e.draw());
 
-    // action hint bubble above the player's head
+    // action hint bubble: above the head when facing sideways, beside the
+    // head when facing up/down, so it never hides the tile being worked on
     if (!opts.cam && a?.icon && !this.dialog && !this.picker && !this.busy) {
-      // Above the head when facing sideways; beside the head when facing
-      // up/down, so the bubble never hides the tile being worked on.
       const side = s.dir === 'up' || s.dir === 'down';
       const bob = Math.floor(this.t * 3) % 2;
-      const x = Math.round(s.px) - cx + (side ? 13 : -1), y = Math.round(s.py) - cy + (side ? -10 : -20) + bob;
+      const x = Math.round(s.px) - cx + (side ? 14 : -1);
+      const y = Math.round(s.py) - cy - CHAR_OFFSET + (side ? -6 : -21) + bob;
       this.panel(x, y, 18, 18);
       g.fillStyle = PAL.k;
-      if (side) { g.fillRect(x - 1, y + 12, 1, 3); g.fillRect(x - 2, y + 13, 1, 1); }
+      if (side) { g.fillRect(x - 1, y + 10, 1, 3); g.fillRect(x - 2, y + 11, 1, 1); }
       else { g.fillRect(x + 8, y + 18, 3, 1); g.fillRect(x + 9, y + 19, 1, 1); }
       this.drawIcon(a.icon, x + 1, y + 1);
     }
@@ -705,38 +740,31 @@ export class Game {
   }
   shadow(x, y) {
     const g = this.g;
-    g.fillStyle = 'rgba(43,33,53,0.28)';
-    g.fillRect(x + 4, y + 14, 8, 3);
-    g.fillRect(x + 3, y + 15, 10, 1);
+    g.fillStyle = 'rgba(40,48,56,0.28)';
+    g.fillRect(x + 4, y + 13, 8, 3);
+    g.fillRect(x + 3, y + 14, 10, 1);
   }
 
+  hudBox(x, icon, str) {
+    const w = 20 + textWidth(str) + 4;
+    this.panel(x, 3, w, 18, PAL.w, PAL.d);
+    this.drawIcon(icon, x + 1, 4);
+    this.textS(str, x + 18, 9);
+    return w;
+  }
   renderHUD() {
-    const g = this.g, s = this.s;
-    // day + hearts, top left
-    const dayStr = String(s.day);
-    let w = 20 + textWidth(dayStr) + 3;
-    this.panel(2, 2, w, 18);
-    this.drawIcon('sun', 3, 3);
-    this.text(dayStr, 20, 8);
-    let x = 2 + w + 2;
-    if (s.hearts) {
-      const hs = String(s.hearts);
-      w = 20 + textWidth(hs) + 3;
-      this.panel(x, 2, w, 18);
-      this.drawIcon('heart', x + 1, 3);
-      this.text(hs, x + 18, 8);
-    }
+    const s = this.s;
+    let x = 3;
+    x += this.hudBox(x, 'sun', String(s.day)) + 2;
+    if (s.hearts) this.hudBox(x, 'heart', String(s.hearts));
     // inventory, top right
-    let rx = W - 2;
+    let rx = W - 3;
     for (const [k, icon] of [['eper', 'strawberry'], ['repa', 'carrot'], ['tok', 'pumpkin'], ['apple', 'apple']]) {
       const n = s.inv[k];
       if (!n) continue;
-      const ns = String(n);
-      const pw = 20 + textWidth(ns) + 3;
-      rx -= pw;
-      this.panel(rx, 2, pw, 18);
-      this.drawIcon(icon, rx + 1, 3);
-      this.text(ns, rx + 18, 8);
+      const str = String(n);
+      rx -= 20 + textWidth(str) + 4;
+      this.hudBox(rx, icon, str);
       rx -= 2;
     }
     // current goal as pictures, bottom left (tap or SELECT to hear it)
@@ -744,89 +772,91 @@ export class Game {
     this.questBox = null;
     if (st && !this.dialog && !this.picker && !this.busy) {
       const icons = st.goal.icons;
-      const bw = 12 + icons.length * 17 + 2, by = H - 22;
-      this.panel(2, by, bw, 20, PAL.y);
-      this.text('!', 6, by + 7, PAL.R);
+      const bw = 13 + icons.length * 17 + 3, by = H - 23;
+      this.panel(3, by, bw, 20, PAL.y, PAL.d);
+      this.textS('!', 7, by + 7, PAL.R, PAL.w);
       icons.forEach((n, i) => {
         const bounce = this.questFlash > 0 ? Math.round(Math.abs(Math.sin(this.questFlash * 8 + i)) * -3) : 0;
-        this.drawIcon(n, 12 + i * 17, by + 2 + bounce);
+        this.drawIcon(n, 14 + i * 17, by + 2 + bounce);
       });
-      this.questBox = { x1: 2 + bw, y0: by };
+      this.questBox = { x1: 3 + bw, y0: by };
     }
   }
 
   renderBanner() {
-    const b = this.banner;
-    const y = b.t < 0.3 ? -30 + (b.t / 0.3) * 80 : b.t > b.dur - 0.3 ? 50 - ((b.t - (b.dur - 0.3)) / 0.3) * 80 : 50;
+    const b = this.banner, mid = Math.round(H / 2 - 16);
+    const y = Math.round(b.t < 0.3 ? -32 + (b.t / 0.3) * (mid + 32) : b.t > b.dur - 0.3 ? mid - ((b.t - (b.dur - 0.3)) / 0.3) * (mid + 32) : mid);
     const str = `${b.day}. nap`;
-    const w = textWidth(str, 2) + 34;
+    const w = textWidth(str, 2) + 40;
     const x = Math.round((W - w) / 2);
-    this.panel(x, Math.round(y), w, 26, PAL.y);
-    this.drawIcon('sun', x + 5, Math.round(y) + 5);
-    this.outlined(str, x + 25, Math.round(y) + 8, PAL.w, PAL.k, 2);
+    this.frame(x, y, w, 30, PAL.y);
+    this.drawIcon('sun', x + 7, y + 7);
+    this.textS(str, x + 28, y + 10, PAL.k, PAL.w, 2);
   }
 
   renderDialog() {
     const g = this.g, d = this.dialog, line = d.lines[d.i];
+    const by = H - 48;
     // picture sentence above the box
     const icons = line.count ? Array(d.revealed).fill(line.count.icon) : line.icons || [];
     const slots = line.count ? line.count.n : icons.length;
     if (slots) {
-      const bw = slots * 18 + 6, bx = Math.round((W - bw) / 2), by = 74;
-      this.panel(bx, by, bw, 22);
+      const bw = slots * 18 + 6, bx = Math.round((W - bw) / 2), iy = by - 25;
+      this.panel(bx, iy, bw, 22, PAL.w, PAL.d);
+      g.fillStyle = PAL.d; g.fillRect(bx + bw / 2 - 1, iy + 22, 3, 1); g.fillRect(bx + bw / 2, iy + 23, 1, 1);
       for (let i = 0; i < slots; i++) {
         if (icons[i]) {
-          const bounce = i === icons.length - 1 && line.count ? 0 : Math.floor(this.t * 2 + i) % 4 === 0 ? -1 : 0;
-          this.drawIcon(icons[i], bx + 4 + i * 18, by + 3 + bounce);
+          const bounce = line.count ? 0 : Math.floor(this.t * 2 + i) % 4 === 0 ? -1 : 0;
+          this.drawIcon(icons[i], bx + 4 + i * 18, iy + 3 + bounce);
         } else {
           g.fillStyle = PAL.n;
-          g.fillRect(bx + 8 + i * 18, by + 7, 8, 8);
+          g.fillRect(bx + 8 + i * 18, iy + 7, 8, 8);
         }
       }
     }
     // replay-voice button
-    this.panel(138, 78, 20, 19, PAL.c);
-    this.drawIcon('speaker', 140, 80);
+    this.panel(W - 27, by - 24, 22, 20, PAL.c, PAL.d);
+    this.drawIcon('speaker', W - 24, by - 22);
 
-    this.panel(2, 98, 156, 44);
+    this.frame(3, by, W - 6, 46);
     if (line.portrait) {
-      this.panel(5, 101, 20, 20, PAL.c);
-      this.drawIcon(line.portrait, 7, 103);
+      this.panel(9, by + 7, 20, 20, PAL.c, PAL.b);
+      this.drawIcon(line.portrait, 11, by + 9);
     }
     let left = Math.floor(d.shown);
     d.wrapped.forEach((ln, i) => {
       if (left <= 0) return;
       const part = ln.slice(0, left);
       left -= ln.length + 1;
-      this.text(part, d.textX, 104 + i * 12);
+      this.textS(part, d.textX, by + 9 + i * 12);
     });
     const countDone = !line.count || d.revealed >= line.count.n;
     if (d.shown >= line.text.length && countDone && Math.floor(this.t * 3) % 2 === 0) {
+      const ax = W - 18, ay = by + 36;
       g.fillStyle = PAL.R;
-      g.fillRect(148, 134, 7, 1); g.fillRect(149, 135, 5, 1); g.fillRect(150, 136, 3, 1); g.fillRect(151, 137, 1, 1);
+      g.fillRect(ax, ay, 7, 1); g.fillRect(ax + 1, ay + 1, 5, 1); g.fillRect(ax + 2, ay + 2, 3, 1); g.fillRect(ax + 3, ay + 3, 1, 1);
     }
   }
 
   renderPicker() {
     const g = this.g, p = this.picker, L = this.pickerLayout();
-    g.fillStyle = 'rgba(43,33,53,0.55)';
+    g.fillStyle = 'rgba(40,48,56,0.55)';
     g.fillRect(0, 0, W, H);
-    this.panel(L.px, L.py, L.pw, L.ph, PAL.t);
+    this.frame(L.px, L.py, L.pw, L.ph, PAL.t);
     const pi = p.prompt?.icons || [];
     const iw = pi.length * 18;
-    pi.forEach((n, i) => this.drawIcon(n, Math.round(W / 2 - iw / 2) + i * 18 + 1, L.py + 7));
-    // little "?" to show this is a question
-    this.panel(L.px + L.pw - 16, L.py + 6, 12, 14, PAL.w);
-    this.text('?', L.px + L.pw - 13, L.py + 10, PAL.R);
+    pi.forEach((n, i) => this.drawIcon(n, Math.round(W / 2 - iw / 2) + i * 18 + 1, L.py + 8));
+    this.panel(L.px + L.pw - 19, L.py + 7, 12, 14, PAL.w, PAL.b);
+    this.textS('?', L.px + L.pw - 16, L.py + 11, PAL.R);
     p.options.forEach((o, i) => {
       const c = L.cards[i], sel = i === p.sel;
       const y = c.y - (sel ? 2 + (Math.floor(this.t * 4) % 2) : 0);
-      this.panel(c.x - (sel ? 1 : 0), y - (sel ? 1 : 0), c.w + (sel ? 2 : 0), c.h + (sel ? 2 : 0), sel ? PAL.o : PAL.k, PAL.k);
-      this.panel(c.x + 1, y + 1, c.w - 2, c.h - 2, sel ? PAL.y : PAL.w, sel ? PAL.y : PAL.w);
+      if (sel) this.panel(c.x - 2, y - 2, c.w + 4, c.h + 4, PAL.o, PAL.k);
+      this.panel(c.x, y, c.w, c.h, sel ? PAL.y : PAL.w, PAL.d);
       if (o.letter) {
         this.drawIcon(o.icon, c.x + (c.w - 32) / 2, y + 2, 2);
         const str = `${o.letter} ${o.letter.toLowerCase()}`;
-        this.text(str, c.x + Math.round((c.w - textWidth(str, 2)) / 2), y + 36, PAL.R, 2);
+        this.textS(str, c.x + Math.round((c.w - textWidth(str, 2)) / 2), y + 36, PAL.R, sel ? PAL.o : PAL.n, 2);
       } else {
         this.drawIcon(o.icon, c.x + (c.w - 32) / 2, y + (c.h - 32) / 2, 2);
       }
@@ -834,32 +864,30 @@ export class Game {
   }
 
   renderTitle() {
-    this.renderWorld({ cam: { x: 24, y: 40 }, hidePlayer: true });
+    this.renderWorld({ cam: { x: 8, y: 24 }, hidePlayer: true });
     const g = this.g;
-    g.fillStyle = 'rgba(43,33,53,0.45)';
+    g.fillStyle = 'rgba(40,48,56,0.35)';
     g.fillRect(0, 0, W, H);
     const title = 'BETŰKERT';
-    const tw = textWidth(title, 2), tx = Math.round((W - tw) / 2);
-    g.fillStyle = 'rgba(43,33,53,0.75)';
-    g.fillRect(0, 10, W, 44);
-    drawText(g, title, tx + 2, 22 + 2, PAL.O, 2);
-    drawText(g, title, tx, 22, PAL.y, 2);
+    const tw = textWidth(title, 3) + 24;
+    const tx = Math.round((W - tw) / 2);
+    this.frame(tx, 10, tw, 36, PAL.y);
+    this.textS(title, tx + 12, 21, PAL.R, PAL.o, 3);
     const sub = 'Kertészkedj és tanulj!';
-    this.outlined(sub, Math.round((W - textWidth(sub)) / 2), 44, PAL.w, PAL.k);
-    const P = this.art.player.down;
+    this.outlined(sub, Math.round((W - textWidth(sub)) / 2), 52, PAL.w, PAL.k);
     const fr = Math.floor(this.t * 2) % 2;
-    g.drawImage(P[fr ? 1 : 0], 44, 66, 32, 32);
-    g.drawImage(this.art.nagyi, 84, 66 - fr, 32, 32);
-    this.drawIcon('pumpkin', 24, 84);
-    this.drawIcon('letter:T', 120, 84);
+    g.drawImage(this.art.player.down[fr ? 1 : 0], W / 2 - 40, 66, 32, 48);
+    g.drawImage(this.art.nagyi, W / 2 + 8, 66 - fr, 32, 48);
+    this.drawIcon('pumpkin', W / 2 - 72, 96, 2);
+    this.drawIcon('letter:T', W / 2 + 48, 96, 2);
     if (Math.floor(this.t * 2) % 2 === 0) {
       const st = this.hasSave ? 'FOLYTATÁS' : 'START';
-      const w = textWidth(st) + 24;
+      const w = textWidth(st) + 26;
       const x = Math.round((W - w) / 2);
-      this.panel(x, 110, w, 20, PAL.y);
-      this.drawIcon('btnA', x + 2, 112);
-      this.text(st, x + 20, 117);
+      this.panel(x, 134, w, 20, PAL.y, PAL.d);
+      this.drawIcon('btnA', x + 3, 136);
+      this.textS(st, x + 21, 141);
     }
-    this.text('v0.1', W - 20, H - 10, PAL.n);
+    this.textS('v0.2', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

@@ -4,6 +4,7 @@ A cozy retro farming RPG for Hungarian 1st graders (ages 6–7). The player grow
 
 - Runs in the browser and is built for a portrait phone screen (tested on an emulated iPhone 13 mini).
 - Plain JavaScript and Canvas: no engine, no build step, no dependencies.
+- 240×160 screen (Game Boy Advance resolution) in a GBA-era handheld RPG art style. All the art is original.
 - All art, the font, the sound effects and the music are generated in code, so there are no asset licences to manage.
 
 ## Playing

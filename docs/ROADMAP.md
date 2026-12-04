@@ -12,11 +12,12 @@
 4. **Learning is the gameplay.** Picking seeds is phonics, giving apples is counting, the reward chime is so-mi.
 5. **Reading grows into the game.** Later versions show only words made from letters the child has already learned.
 
-## Technical decisions (v0.1)
+## Technical decisions (v0.2)
 | Topic | Decision | Why |
 |---|---|---|
 | Engine | Plain JS and Canvas 2D, no build step | GitHub Pages hosting, instant load, nothing to install |
-| Resolution | 160×144, scaled by whole numbers | Retro look; pixels stay sharp |
+| Resolution | 240×160 (Game Boy Advance), scaled by whole numbers | Handheld-RPG look; pixels stay sharp |
+| Art style | GBA-era top-down RPG conventions: 16×24 characters with big heads, 3–4 shade colour ramps, soft ground borders, bumpy tree canopies, framed wooden dialog boxes, text with a drop shadow. Original art only: no assets copied or traced from existing games | Matches the cozy handheld feel while keeping the project free of copyright problems |
 | Controls | Game Boy layout: D-pad, A, B, SELECT, START, plus tapping the screen | What you asked for; the tap support helps the youngest players |
 | Art | Generated in code (`sprites.js`) with one palette | Free, consistent, easy to change |
 | Font | Hand-made bitmap font with á é í ó ö ő ú ü ű | Most free pixel fonts lack ő and ű |
@@ -44,20 +45,21 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 ## Milestones
 - **v0.1 – vertical slice ✅ (this version)**
   Farm map, Nagyi, a 10-step tutorial quest that teaches T, sowing / watering / harvesting, the apple tree, sleeping and days, saving, settings, voice, music.
-- **v0.2 – playtesting**
+- **v0.2 – GBA-style art ✅** (240×160 screen, redrawn characters, terrain, house, tree, forest, signpost with a first word to read: KERT)
+- **v0.3 – playtesting**
   - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.
   - Check text-to-speech quality on iPhone and list the lines that need a real recorded voice.
   - Track simple numbers per step: time taken, wrong answers, how often they asked to hear a line again.
-- **v0.3 – letters system**
+- **v0.4 – letters system**
   - A letter-order setting and a list of learned letters.
   - One "letter quest" pattern reused for each new letter (a key picture and seeds).
   - Recorded letter *sounds* (text-to-speech only knows letter names). Record them yourself on a phone, as `.m4a`/`.mp3`.
   - Letter tracing on a touch screen.
-- **v0.4 – market and maths**
+- **v0.5 – market and maths**
   - A market stand selling for coins, comparing amounts, adding and subtracting within 10 and then 20.
-- **v0.5 – music**
+- **v0.6 – music**
   - A rhythm mini-game with tá / ti-ti, and an echo game with so-mi-la.
-- **v0.6 – seasons and the village**
+- **v0.7 – seasons and the village**
   - Seasons, weather, new characters (animals), festivals.
 - **v1.0**
   - A parent/teacher page (progress, letter order), offline support (service worker), polish.

@@ -9,11 +9,18 @@ const bezel = document.getElementById('bezel');
 const game = new Game(screen);
 window.__game = game; // handy for debugging in the browser console
 
-// Largest whole-number pixel scale that fits, so pixels stay perfectly square.
+// Largest whole-number pixel scale that fits above the buttons, so pixels
+// stay perfectly square. The buttons need about 220px below the screen.
+const device = document.getElementById('device');
+const CONTROLS_MIN = 220;
 function resize() {
   const dpr = window.devicePixelRatio || 1;
+  const cs = getComputedStyle(device), as = getComputedStyle(area);
   const pad = 2 * (parseFloat(getComputedStyle(bezel).paddingLeft) || 0);
-  const aw = area.clientWidth - pad - 8, ah = area.clientHeight - pad - 8;
+  const innerW = device.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const innerH = device.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const aw = innerW - pad - parseFloat(as.paddingLeft) - parseFloat(as.paddingRight);
+  const ah = innerH - CONTROLS_MIN - pad - parseFloat(as.paddingTop);
   const s = Math.max(1, Math.floor(Math.min((aw * dpr) / W, (ah * dpr) / H)));
   screen.width = W * s;
   screen.height = H * s;

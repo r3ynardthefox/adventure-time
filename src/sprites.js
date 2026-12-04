@@ -1,278 +1,345 @@
-// All game art. Characters are typed pixel by pixel, everything else is drawn
-// with the Grid helpers (shapes + auto-outline). Nothing is loaded from disk.
+// All game art, in a GBA-era handheld RPG style: 16x24 characters with big
+// heads, 3-4 shade ramps, soft borders between grounds, bumpy tree canopies.
+// Characters are typed pixel by pixel, everything else is drawn with the
+// Grid helpers (shapes + auto-outline). Nothing is loaded from disk.
 import { Grid } from './gfx.js';
 import { glyph } from './font.js';
 
 // ---------------------------------------------------------------- characters
+// 16x24 frames. Rows 21-22 are the feet; the hitbox sits on the bottom 16px.
 const P_DOWN = [
   '................',
-  '.....kkkkkk.....',
-  '....kyyyyyyk....',
+  '......kkkk......',
+  '....kkyyyykk....',
   '...kyyyyyyyyk...',
-  '..kkrrrrrrrrkk..',
-  '.kyyyyyyyyyyyyk.',
-  '..kssssssssssk..',
-  '..kssksssskssk..',
-  '..kspsssssspsk..',
-  '...kssssssssk...',
+  '..kyrrrrrrrryk..',
+  '..kyyyyyyyyyyk..',
+  '.kYyyyyyyyyyyYk.',
+  'kYYkkkkkkkkkkYYk',
+  '..kzzsssssszzk..',
+  '..kzssssssssSk..',
+  '..ksskssssksSk..',
+  '..ksskssssksSk..',
+  '..kspsssssspSk..',
+  '...kSssssssSk...',
+  '....kkSSSSkk....',
   '...krrCCCCrrk...',
-  '..ksrCyCCyCrsk..',
-  '..kskCCCCCCksk..',
-  '...kCCCCCCCCk...',
-  '...kbbk..kbbk...',
+  '..krrRCyyCRrrk..',
+  '..ksrRCCCCRrsk..',
+  '..kSkCCCCCCkSk..',
+  '...kCCCXXCCCk...',
+  '...kCCCkkCCCk...',
+  '...kddk..kddk...',
   '....kk....kk....',
+  '................',
 ];
 const P_UP = [
   '................',
-  '.....kkkkkk.....',
-  '....kyyyyyyk....',
+  '......kkkk......',
+  '....kkyyyykk....',
   '...kyyyyyyyyk...',
-  '..kkrrrrrrrrkk..',
-  '.kyyyyyyyyyyyyk.',
-  '..kddddddddddk..',
-  '..kddddddddddk..',
-  '..ksddddddddsk..',
-  '...kddddddddk...',
+  '..kyrrrrrrrryk..',
+  '..kyyyyyyyyyyk..',
+  '.kYyyyyyyyyyyYk.',
+  'kYYkkkkkkkkkkYYk',
+  '..kzzzzzzzzzzk..',
+  '..kzzzzzzzzzzk..',
+  '..kZzzzzzzzzZk..',
+  '..ksZzzzzzzZsk..',
+  '..kSZZzzzzZZSk..',
+  '...kZZZZZZZZk...',
+  '....kkSSSSkk....',
   '...krrCCCCrrk...',
-  '..ksrCCCCCCrsk..',
-  '..kskCCCCCCksk..',
+  '..krrRCCCCRrrk..',
+  '..ksrRCCCCRrsk..',
+  '..kSkCCCCCCkSk..',
   '...kCCCCCCCCk...',
-  '...kbbk..kbbk...',
+  '...kCCCkkCCCk...',
+  '...kddk..kddk...',
   '....kk....kk....',
+  '................',
 ];
 const P_SIDE = [
   '................',
-  '.....kkkkkk.....',
-  '....kyyyyyyk....',
+  '......kkkk......',
+  '....kkyyyykk....',
   '...kyyyyyyyyk...',
-  '...kkrrrrrrrkk..',
-  '..kyyyyyyyyyyyyk',
-  '...kddsssssssk..',
-  '...kdssssskskk..',
-  '...kdssssssspk..',
-  '....kssssssk....',
-  '....krCCCCrk....',
-  '....krCCCCsk....',
-  '....kCCCCCCk....',
-  '....kCCCCCCk....',
-  '....kbbkkbbk....',
-  '.....kk..kk.....',
+  '...kyrrrrrrryk..',
+  '..kyyyyyyyyyyk..',
+  '..kYyyyyyyyyyyYk',
+  '.kkYkkkkkkkkkYYk',
+  '...kzzzssssssk..',
+  '...kzzssssssssk.',
+  '...kzsssssskssk.',
+  '...kzsssssskssk.',
+  '...kZssssssspsk.',
+  '....kSsssssssk..',
+  '.....kkSSSkk....',
+  '....krrCCCrrk...',
+  '....krCCyCCrk...',
+  '....krCCCCsSk...',
+  '....kCCCCCCCk...',
+  '....kCCCCCCCk...',
+  '....kCCCkCCCk...',
+  '....kddk.kddk...',
+  '.....kk...kk....',
+  '................',
 ];
 const NAGYI = [
   '................',
   '......kkkk......',
   '.....knnnnk.....',
+  '.....knwnnk.....',
   '....kknnnnkk....',
-  '...knnnnnnnnk...',
-  '..knnnnnnnnnnk..',
-  '..knssssssssnk..',
-  '..ksNkNssNkNsk..',
-  '..kspsssssspsk..',
+  '...knnwwnnnnk...',
+  '..knnnnnnnnnNk..',
+  '..knnssssssnNk..',
+  '..knssssssssNk..',
+  '..ksKwKssKwKsk..',
+  '..kspsssssspSk..',
   '...ksssRRsssk...',
+  '....kSSSSSSk....',
   '...kvvvvvvvvk...',
-  '..ksvvwwwwvvsk..',
+  '..kvvVwwwwVvvk..',
+  '..kvVwwwwwwVvk..',
+  '..ksVwwwwwwVsk..',
+  '..kVvwwwwwwvVk..',
   '..kvvwwwwwwvvk..',
-  '..kvvwwwwwwvvk..',
-  '..kvvvvvvvvvvk..',
+  '..kvvvwwwwvvvk..',
+  '..kVvvvvvvvvVk..',
+  '..kVVVVVVVVVVk..',
   '...kkkkkkkkkk...',
+  '................',
 ];
 
-const legs = (rows, a, b) => { const r = rows.slice(); r[14] = a; r[15] = b; return r; };
+const rows = (base, patch) => { const r = base.slice(); for (const [i, v] of Object.entries(patch)) r[i] = v; return r; };
+const DOWN_STEP = { 20: '...kCCCkkCCCk...', 21: '...kddk..kCCk...', 22: '....kk...kddk...', 23: '..........kk....' };
+const SIDE_STEP = { 20: '...kCCCkkCCCk...', 21: '..kddk....kddk..', 22: '...kk......kk...' };
 
 // --------------------------------------------------------------------- tiles
-const GRASS = [
-  'gggggggggggggggg',
-  'ggggggglgggggggg',
-  'gglggggGgggggggg',
-  'ggGggggggggggggg',
-  'gggggggggggglggg',
-  'ggggggggggggGggg',
-  'gggglggggggggggg',
-  'ggggGggggggggggg',
-  'gggggggggglggggg',
-  'gggggggggggGgggg',
-  'gglggggggggggggg',
-  'ggGggggggggggggg',
-  'gggggggglggggggg',
-  'ggggggggGggggggl',
-  'gggggggggggggggG',
-  'gggggggggggggggg',
-];
-const FLOWERS = [
-  'gggggggggggggggg',
-  'gggwgggggggggggg',
-  'ggwywggggggggggg',
-  'gggwgggggggrgggg',
-  'gggGggggggryrggg',
-  'gggggggggggrgggg',
-  'gggggggggggGgggg',
-  'gggggggggggggggg',
-  'gggggggggggggggg',
-  'gggggwgggggggggg',
-  'ggggwywggggggggg',
-  'gggggwgggggggggg',
-  'gggggGgggggglggg',
-  'ggggggggggggGggg',
-  'gggggggggggggggg',
-  'gggggggggggggggg',
-];
-const PATH = [
-  'tttttttttttttttt',
-  'ttttttttttTttttt',
-  'ttTttttttttttttt',
-  'tttttttttttttttt',
-  'tttttttTtttttttt',
-  'tttttttttttttTtt',
-  'tTtttttttttttttt',
-  'tttttttttttttttt',
-  'tttttttttTtttttt',
-  'tttTtttttttttttt',
-  'tttttttttttttttT',
-  'tttttttTtttttttt',
-  'tTtttttttttttttt',
-  'tttttttttttTtttt',
-  'ttttTttttttttttt',
-  'tttttttttttttttt',
-];
-const FIELD = [
-  'mmmmmmmmmmmmmmmm',
-  'mmmmmmmmmmMmmmmm',
-  'mmMmmmmmmmmmmmmm',
-  'mmmmmmmgmmmmmmmm',
-  'mmmmmmgGmmmmmMmm',
-  'mmmmmmmmmmmmmmmm',
-  'mMmmmmmmmmmmmmmm',
-  'mmmmmmmmmmMmmmmm',
-  'mmmmmmmmmmmmmmmm',
-  'mmmmMmmmmmmmgmmm',
-  'mmmmmmmmmmmgGmmm',
-  'mmmmmmmmmmmmmmmm',
-  'mmgmmmmmmMmmmmmm',
-  'mgGmmmmmmmmmmmmm',
-  'mmmmmmmmmmmmmMmm',
-  'mmmmmmmmmmmmmmmm',
-];
-const WATER = [
-  'cccccccccccccccc',
-  'ccccccccccwccccc',
-  'cCCccccccccccccc',
-  'CccCcccccccccccc',
-  'cccccccccccccccc',
-  'cccccccccCCccccc',
-  'ccccccccCccCcccc',
-  'cccccccccccccccc',
-  'ccwccccccccccccc',
-  'cccccccccccccccc',
-  'cccCCccccccccccc',
-  'ccCccCcccccccCCc',
-  'ccccccccccccCccC',
-  'cccccccccccccccc',
-  'ccccccccwccccccc',
-  'cccccccccccccccc',
-];
-
-function furrows(dark, mid, light) {
-  const g = new Grid(16, 16);
-  g.each((x, y) => g.set(x, y, [dark, mid, light, mid][y % 4]));
-  g.rect(0, 0, 1, 16, dark).rect(15, 0, 1, 16, dark);
+// Tufts of grass: little "^" blades with a light tip.
+function grass(tufts, specks) {
+  const g = new Grid(16, 16).rect(0, 0, 16, 16, 'g');
+  for (const [x, y] of tufts) g.set(x, y + 1, 'G').set(x + 1, y, 'G').set(x + 2, y + 1, 'G').set(x + 1, y - 1, 'l');
+  for (const [x, y] of specks) g.set(x, y, 'l');
   return g;
 }
 
-function bush() {
+function flowers(frame) {
+  const g = grass([[11, 12], [2, 2]], [[7, 5]]);
+  const flower = (x, y, petal) => {
+    if (frame === 0) g.set(x, y - 1, petal).set(x - 1, y, petal).set(x + 1, y, petal).set(x, y + 1, petal);
+    else g.set(x - 1, y - 1, petal).set(x + 1, y - 1, petal).set(x - 1, y + 1, petal).set(x + 1, y + 1, petal);
+    g.set(x, y, 'y').set(x, y + 2, 'G');
+  };
+  flower(4, 9, 'r');
+  flower(11, 4, 'w');
+  return g;
+}
+
+function path() {
+  const g = new Grid(16, 16).rect(0, 0, 16, 16, 'T');
+  g.recolor((x, y) => ((x * 3 + y * 5) % 11 === 0 ? 't' : undefined));
+  for (const [x, y] of [[3, 4], [11, 9], [6, 13]]) g.set(x, y, 'u').set(x + 1, y, 'u').set(x, y - 1, 't').set(x + 1, y - 1, 't');
+  g.set(13, 2, 'u').set(1, 10, 'u');
+  return g;
+}
+
+function water(shift) {
+  const g = new Grid(16, 16).rect(0, 0, 16, 16, 'C');
+  const waves = [[2, 3], [10, 6], [4, 10], [12, 13]];
+  for (const [x0, y] of waves) {
+    const x = (x0 + shift) % 16;
+    g.set(x, y, 'c').set((x + 1) % 16, y - 1, 'c').set((x + 2) % 16, y - 1, 'c').set((x + 3) % 16, y, 'c');
+  }
+  g.set((7 + shift * 3) % 16, 1, 'w');
+  g.recolor((x, y, c) => (c === 'C' && (x + y * 2) % 13 === 0 ? 'X' : undefined));
+  return g;
+}
+
+function fieldRough() {
+  const g = new Grid(16, 16).rect(0, 0, 16, 16, 'm');
+  g.recolor((x, y) => ((x * 5 + y * 3) % 7 === 0 ? 'M' : (x * 7 + y * 11) % 17 === 0 ? 'B' : undefined));
+  g.set(4, 5, 'G').set(5, 4, 'G').set(6, 5, 'G').set(11, 11, 'G').set(12, 10, 'G');
+  return g;
+}
+
+// A hoed plot: furrow rows inside a darker rim.
+function furrows(dark, mid, light) {
+  const g = new Grid(16, 16).rect(0, 0, 16, 16, mid);
+  for (let y = 2; y < 15; y += 3) g.rect(1, y, 14, 1, dark).rect(1, y + 1, 14, 1, light);
+  g.rect(0, 0, 16, 1, dark).rect(0, 15, 16, 1, dark).rect(0, 0, 1, 16, dark).rect(15, 0, 1, 16, dark);
+  return g;
+}
+
+// Soft border overlays: a wavy strip of the neighbouring ground drawn on the
+// edge of a tile. `layers` go from the tile edge inward; the last one is the rim.
+const WOB = [0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0];
+function edge(side, layers) {
   const g = new Grid(16, 16);
-  g.ellipse(8, 8.5, 7, 6.5, 'g');
-  g.recolor((x, y, c) => {
-    if (c !== 'g') return;
-    if (y > 10 || (y === 10 && (x + y) % 2 === 0)) return 'G';
-    if (y < 7 && x < 9 && (x + y * 2) % 3 === 0) return 'l';
+  for (let i = 0; i < 16; i++) {
+    const n = layers.length + WOB[(i + (side === 'n' || side === 'w' ? 0 : 5)) % 16];
+    for (let d = 0; d < n; d++) {
+      const c = d === n - 1 ? layers[layers.length - 1] : layers[Math.min(d, layers.length - 2)];
+      if (side === 'n') g.set(i, d, c);
+      if (side === 's') g.set(i, 15 - d, c);
+      if (side === 'w') g.set(d, i, c);
+      if (side === 'e') g.set(15 - d, i, c);
+    }
+  }
+  return g;
+}
+const edges = (layers) => Object.fromEntries(['n', 's', 'w', 'e'].map((s) => [s, edge(s, layers)]));
+
+// Shade a set of overlapping round "lobes" (later lobes sit on top). Gives the
+// bumpy, scalloped foliage typical of handheld RPG trees.
+function foliage(g, lobes, { wrap = false } = {}) {
+  g.each((x, y) => {
+    let hit = null;
+    for (const [cx, cy, r] of lobes) {
+      for (const [ox, oy] of wrap ? [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]] : [[0, 0]]) {
+        const dx = x + 0.5 - cx - ox, dy = y + 0.5 - cy - oy, d = Math.hypot(dx, dy);
+        if (d < r) hit = { dx, dy, d, r };
+      }
+    }
+    if (!hit) { if (wrap) g.set(x, y, 'j'); return; }
+    if (hit.d > hit.r - 1) { g.set(x, y, 'j'); return; }
+    const s = (hit.dx + hit.dy) / hit.r;
+    const dith = (x + y) % 2 === 0;
+    g.set(x, y, s < -0.75 || (s < -0.55 && dith) ? 'l' : s < 0.35 || (s < 0.55 && dith) ? 'g' : 'G');
   });
-  return g.outline();
+  return g;
+}
+
+function forest() {
+  // Tileable canopy: rows of overlapping lobes, offset like stacked tree tops.
+  return foliage(new Grid(16, 16), [
+    [0, 2, 5.5], [8, 2, 5.5], [16, 2, 5.5],
+    [4, 8, 5.8], [12, 8, 5.8],
+    [0, 14, 5.5], [8, 14, 5.5], [16, 14, 5.5],
+  ], { wrap: true });
+}
+
+function tree() {
+  const g = new Grid(48, 48);
+  g.rect(20, 30, 9, 15, 'b').rect(20, 30, 2, 15, 'B').rect(26, 30, 3, 15, 'd');
+  g.rect(16, 42, 4, 3, 'b').rect(29, 42, 4, 3, 'd');
+  g.recolor((x, y, c) => (c === 'b' && x === 23 && y % 4 === 0 ? 'd' : undefined));
+  const canopy = foliage(new Grid(48, 48), [
+    [24, 26, 9], [12, 22, 9], [36, 22, 9], [17, 13, 9], [31, 13, 9], [24, 18, 10], [24, 8, 7],
+  ]);
+  g.blit(canopy, 0, 0);
+  return g.outline('k');
+}
+
+function house() {
+  const g = new Grid(64, 48);
+  // chimney
+  g.rect(46, 1, 7, 12, 'N').rect(46, 1, 7, 2, 'n').rect(52, 3, 1, 10, 'K');
+  // roof with offset shingle rows
+  for (let y = 4; y <= 22; y++) {
+    const inset = Math.round((22 - y) * 0.22);
+    for (let x = 1 + inset; x <= 62 - inset; x++) {
+      const row = Math.floor((y - 4) / 3), ry = (y - 4) % 3;
+      let c = 'r';
+      if (ry === 2) c = 'R';
+      else if ((x + row * 3) % 6 === 0) c = 'R';
+      else if (ry === 0) c = 'p';
+      if (y <= 5) c = 'R';
+      g.set(x, y, c);
+    }
+  }
+  // walls: wooden planks
+  g.rect(4, 23, 56, 23, 'B');
+  g.recolor((x, y, c) => (c === 'B' && (y - 23) % 4 === 3 ? 'b' : undefined));
+  g.rect(4, 23, 56, 2, 'd').rect(4, 25, 56, 1, 'b');
+  g.rect(4, 23, 1, 23, 'b').rect(59, 23, 1, 23, 'd');
+  // stone base
+  g.rect(4, 43, 56, 3, 'n');
+  g.recolor((x, y, c) => (c === 'n' && (y === 45 || (x + (y === 44 ? 3 : 0)) % 6 === 0) ? 'N' : undefined));
+  // windows with flower boxes
+  for (const wx of [9, 49]) {
+    g.rect(wx - 1, 28, 12, 10, 'd');
+    g.rect(wx, 29, 10, 8, 'c').rect(wx, 29, 10, 2, 'C');
+    g.rect(wx + 4, 29, 2, 8, 'B').rect(wx, 32, 10, 1, 'B');
+    g.set(wx + 1, 34, 'w').set(wx + 2, 33, 'w').set(wx + 7, 35, 'w');
+    g.rect(wx - 1, 38, 12, 3, 'b').rect(wx - 1, 38, 12, 1, 'B');
+    for (let i = 0; i < 5; i++) g.set(wx + i * 2, 37, i % 2 ? 'y' : 'r').set(wx + i * 2 + 1, 37, 'G');
+  }
+  // door
+  g.rect(34, 29, 12, 17, 'd');
+  g.rect(35, 30, 10, 16, 'b');
+  g.rect(35, 30, 10, 1, 'B').rect(39, 31, 1, 15, 'd').rect(35, 37, 10, 1, 'd');
+  g.set(43, 38, 'y').set(43, 39, 'Y');
+  g.rect(33, 46, 14, 2, 'n').rect(33, 47, 14, 1, 'N');
+  return g.outline('k');
 }
 
 function fenceH() {
   const g = new Grid(16, 16);
-  g.rect(0, 5, 16, 2, 'B').rect(0, 10, 16, 2, 'B');
-  g.rect(2, 3, 3, 11, 'B').rect(11, 3, 3, 11, 'B');
-  g.rect(4, 3, 1, 11, 'b').rect(13, 3, 1, 11, 'b');
-  g.rect(0, 6, 16, 1, 'b').rect(0, 11, 16, 1, 'b');
-  return g.outline();
+  g.rect(0, 6, 16, 2, 'n').rect(0, 11, 16, 2, 'n').rect(0, 6, 16, 1, 'w').rect(0, 11, 16, 1, 'w');
+  for (const x of [1, 5, 9, 13]) g.rect(x, 3, 3, 12, 'w').set(x + 1, 2, 'w').rect(x + 2, 4, 1, 11, 'n');
+  return g.outline('k');
 }
 function fenceV() {
   const g = new Grid(16, 16);
-  g.rect(7, 0, 2, 16, 'B');
-  g.rect(5, 1, 6, 5, 'B').rect(5, 9, 6, 5, 'B');
-  g.rect(10, 1, 1, 5, 'b').rect(10, 9, 1, 5, 'b');
-  return g.outline();
+  g.rect(7, 0, 2, 16, 'n');
+  for (const y of [0, 4, 8, 12]) g.rect(6, y + 1, 4, 3, 'w').rect(9, y + 1, 1, 3, 'n');
+  return g.outline('k');
 }
 
-function tree() {
-  const g = new Grid(32, 32);
-  g.rect(13, 20, 6, 11, 'b').rect(17, 20, 2, 11, 'd');
-  g.set(12, 30, 'b').set(19, 30, 'd');
-  g.circle(16, 11, 10, 'g').circle(8, 15, 6.5, 'g').circle(24, 15, 6.5, 'g').circle(16, 17, 7, 'g');
-  g.recolor((x, y, c) => {
-    if (c !== 'g') return;
-    if (y > 18 || (y >= 17 && (x + y) % 2 === 0)) return 'G';
-    const d = Math.hypot(x - 11, y - 7);
-    if (d < 3 || (d < 5 && (x + y) % 2 === 0)) return 'l';
-    if ((x * 7 + y * 3) % 23 === 0) return 'G';
-  });
-  return g.outline();
+function sign() {
+  const g = new Grid(16, 16);
+  g.rect(7, 9, 2, 6, 'b').rect(8, 9, 1, 6, 'd');
+  g.rect(1, 2, 14, 8, 'B').rect(1, 9, 14, 1, 'b').rect(14, 2, 1, 8, 'b');
+  g.rect(3, 4, 6, 1, 'd').rect(3, 6, 9, 1, 'd');
+  return g.outline('k');
 }
 
-function house() {
-  const g = new Grid(48, 48);
-  g.rect(33, 2, 5, 10, 'N').rect(33, 2, 5, 2, 'n');
-  g.poly([[2, 22], [46, 22], [38, 6], [10, 6]], 'r');
-  g.recolor((x, y, c) => (c === 'r' && ((y - 6) % 4 === 3 || y === 21) ? 'R' : undefined));
-  g.rect(5, 22, 38, 24, 'B');
-  g.recolor((x, y, c) => (c === 'B' && (y === 22 || y % 4 === 2) ? 'b' : undefined));
-  g.rect(19, 30, 10, 16, 'd').rect(20, 31, 8, 15, 'b').rect(24, 31, 1, 15, 'd');
-  g.set(22, 38, 'y');
-  for (const wx of [8, 31]) {
-    g.rect(wx, 27, 9, 8, 'w').rect(wx + 1, 28, 7, 6, 'c');
-    g.rect(wx + 4, 28, 1, 6, 'w').rect(wx + 1, 30, 7, 1, 'w');
-    g.rect(wx, 35, 9, 2, 'b');
-    g.set(wx + 1, 34, 'r').set(wx + 4, 34, 'y').set(wx + 7, 34, 'r');
-  }
-  return g.outline();
+function rock() {
+  const g = new Grid(16, 16);
+  g.ellipse(8, 10, 6.5, 4.5, 'n');
+  g.recolor((x, y, c) => (c === 'n' && (y > 11 || x > 11) ? 'N' : undefined));
+  g.set(5, 7, 'w').set(6, 7, 'w').set(5, 8, 'w');
+  g.set(9, 11, 'N').set(10, 10, 'N');
+  return g.outline('K');
 }
 
 // --------------------------------------------------------------------- crops
 function cropSeed() {
   const g = new Grid(16, 16);
-  g.ellipse(8, 10, 4, 2, 'M');
-  g.set(6, 10, 'y').set(9, 9, 'y').set(10, 11, 'y');
+  g.ellipse(8, 9, 4, 2, 'M');
+  g.set(6, 9, 'y').set(9, 8, 'y').set(10, 10, 'y');
   return g;
 }
 function cropSprout() {
   const g = new Grid(16, 16);
-  g.line(8, 13, 8, 8, 'g');
+  g.line(8, 13, 8, 8, 'G');
   g.ellipse(5.5, 8, 2.5, 1.4, 'l').ellipse(10.5, 7, 2.5, 1.4, 'g');
-  return g.outline();
+  return g.outline('j');
 }
 function ripeTok() {
   const g = new Grid(16, 16);
   g.ellipse(3.5, 9, 3, 2, 'G').ellipse(12.5, 8, 3, 2, 'g');
   g.ellipse(8, 10.5, 5.5, 4, 'o');
-  g.recolor((x, y, c) => (c === 'o' && (x === 6 || x === 10) && y > 7 && y < 14 ? 'O' : undefined));
+  g.recolor((x, y, c) => (c === 'o' && (x === 6 || x === 10 || y > 12) && y > 7 ? 'O' : undefined));
   g.set(4, 9, 'y').set(5, 8, 'y');
   g.rect(7, 5, 2, 2, 'G');
   return g.outline();
 }
 function ripeRepa() {
   const g = new Grid(16, 16);
-  g.line(8, 10, 4, 2, 'g', 2).line(8, 10, 8, 1, 'l', 2).line(8, 10, 12, 3, 'g', 2);
+  g.line(8, 10, 4, 2, 'g', 2).line(8, 10, 8, 1, 'l', 2).line(8, 10, 12, 3, 'G', 2);
   g.ellipse(8, 12, 3.5, 2.5, 'o');
-  g.set(7, 12, 'O').set(9, 13, 'O');
+  g.set(7, 12, 'O').set(9, 13, 'O').set(6, 11, 'y');
   return g.outline();
 }
 function ripeEper() {
   const g = new Grid(16, 16);
   g.ellipse(8, 10, 6.5, 4.5, 'G');
   g.recolor((x, y, c) => (c === 'G' && y < 9 && (x + y) % 2 === 0 ? 'g' : undefined));
-  for (const [x, y] of [[4, 8], [10, 7], [8, 11], [11, 11], [5, 12]]) g.rect(x, y, 2, 2, 'r').set(x, y, 'p');
-  return g.outline();
+  for (const [x, y] of [[4, 8], [10, 7], [8, 11], [11, 11], [5, 12]]) g.rect(x, y, 2, 2, 'r').set(x, y, 'p').set(x + 1, y + 1, 'R');
+  return g.outline('j');
 }
 
 // --------------------------------------------------------------------- icons
@@ -431,17 +498,19 @@ export function letterIcon(letter) {
 export function buildArt() {
   const C = (g) => g.toCanvas();
   const down = Grid.from(P_DOWN, 'down');
-  const downStep = Grid.from(legs(P_DOWN, '...kbbk..kbbk...', '....kk..........'));
+  const downStep = Grid.from(rows(P_DOWN, DOWN_STEP), 'downStep');
   const up = Grid.from(P_UP, 'up');
-  const upStep = Grid.from(legs(P_UP, '...kbbk..kbbk...', '....kk..........'));
+  const upStep = Grid.from(rows(P_UP, DOWN_STEP), 'upStep');
   const side = Grid.from(P_SIDE, 'side');
-  const sideStep = Grid.from(legs(P_SIDE, '...kbbk..kbbk...', '....kk....kk....'));
+  const sideStep = Grid.from(rows(P_SIDE, SIDE_STEP), 'sideStep');
+  const nagyi = Grid.from(NAGYI, 'nagyi');
+  const nagyiHead = new Grid(16, 16).blit(nagyi, 0, 0);
 
-  const water = Grid.from(WATER, 'water');
-  const water2 = Grid.from(WATER.map((r) => r.slice(-2) + r.slice(0, -2)));
-  const grass = Grid.from(GRASS, 'grass');
+  const grassA = grass([[2, 3], [10, 2], [6, 9], [12, 11], [1, 13]], [[8, 6], [14, 7], [4, 14]]);
+  const grassB = grass([[4, 2], [11, 6], [2, 10], [9, 13]], [[13, 1], [7, 9], [15, 14]]);
 
   const icons = buildIcons();
+  icons.nagyi = nagyiHead;
   const art = {
     player: {
       down: [C(down), C(downStep), C(downStep.flipX())],
@@ -449,30 +518,38 @@ export function buildArt() {
       right: [C(side), C(sideStep)],
       left: [C(side.flipX()), C(sideStep.flipX())],
     },
-    nagyi: C(Grid.from(NAGYI, 'nagyi')),
+    nagyi: C(nagyi),
     tiles: {
-      grass: C(grass),
-      grass2: C(grass.flipX()),
-      flowers: C(Grid.from(FLOWERS, 'flowers')),
-      path: C(Grid.from(PATH, 'path')),
-      field: C(Grid.from(FIELD, 'field')),
-      tilled: C(furrows('M', 'm', 'b')),
+      grass: C(grassA),
+      grass2: C(grassB),
+      flowers: [C(flowers(0)), C(flowers(1))],
+      path: C(path()),
+      field: C(fieldRough()),
+      tilled: C(furrows('M', 'm', 'B')),
       wet: C(furrows('E', 'e', 'M')),
-      water: [C(water), C(water2)],
-      bush: C(bush()),
+      water: [C(water(0)), C(water(2))],
+      forest: C(forest()),
       fenceH: C(fenceH()),
       fenceV: C(fenceV()),
+      sign: C(sign()),
+      rock: C(rock()),
       cropSeed: C(cropSeed()),
       cropSprout: C(cropSprout()),
       ripe_tok: C(ripeTok()),
       ripe_repa: C(ripeRepa()),
       ripe_eper: C(ripeEper()),
     },
+    edges: {
+      path: mapVals(edges(['g', 'G', 'u']), C),
+      water: mapVals(edges(['g', 'G', 'X', 'c']), C),
+      field: mapVals(edges(['g', 'G', 'M']), C),
+    },
     tree: C(tree()),
     house: C(house()),
     icons: {},
-    grids: { icons }, // kept for tooling (icon export)
   };
   for (const [k, g] of Object.entries(icons)) art.icons[k] = C(g);
   return art;
 }
+
+function mapVals(o, fn) { return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fn(v)])); }

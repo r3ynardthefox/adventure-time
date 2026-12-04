@@ -32,12 +32,10 @@ body {
 }
 
 #screen-area {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 10px 6px 0;
 }
 
 #bezel {
@@ -55,10 +53,19 @@ body {
   border-radius: 2px;
 }
 
+/* Buttons fill the rest of the screen, centred like on a handheld. */
 #controls {
-  flex: 0 0 auto;
-  height: clamp(190px, 33vh, 250px);
+  flex: 1 1 auto;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#pad {
   position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 220px;
 }
 
 /* D-pad: one big touch zone, drawn as a cross */
