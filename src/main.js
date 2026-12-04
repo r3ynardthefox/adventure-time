@@ -7,6 +7,7 @@ const screen = document.getElementById('screen');
 const area = document.getElementById('screen-area');
 const game = new Game(screen);
 window.__game = game; // handy for debugging in the browser console
+window.__input = input; // lets automated tests press buttons
 
 // Fill the full width of the phone with perfectly square pixels: pick a
 // whole-number scale, then let the game's view width match the device

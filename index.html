@@ -6,10 +6,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Betűkert">
+  <meta name="apple-mobile-web-app-title" content="Kalandra fel!">
   <meta name="theme-color" content="#3c4248">
-  <meta name="description" content="Betűkert – barátságos kertészkedős játék első osztályosoknak.">
-  <title>Betűkert</title>
+  <meta name="description" content="Kalandra fel! – barátságos kertészkedős kalandjáték első osztályosoknak.">
+  <title>Kalandra fel!</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -19,6 +19,14 @@
   <div id="device">
     <div id="screen-area">
       <canvas id="screen" width="240" height="160" aria-label="Játéktér"></canvas>
+      <!-- Typing the name uses the phone's own keyboard (src/create.js places this over the game). -->
+      <div id="name-box" hidden>
+        <input id="name-input" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="A neved" aria-label="A neved">
+        <div class="row">
+          <button type="button" id="name-back">◀ Vissza</button>
+          <button type="button" id="name-ok">Kész ✓</button>
+        </div>
+      </div>
     </div>
     <div id="controls">
       <div id="pad">

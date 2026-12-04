@@ -2,6 +2,8 @@
 // on the game screen. The game reads `input.down` (held) and
 // `input.pressed` (went down this frame).
 export const input = { down: {}, pressed: {}, taps: [] };
+// Keys typed into a text field (the name) are not game buttons.
+const typing = (e) => e.target instanceof HTMLInputElement;
 
 function press(b) { if (!input.down[b]) input.pressed[b] = true; input.down[b] = true; }
 function release(b) { input.down[b] = false; }
@@ -21,13 +23,13 @@ const KEYS = {
 export function bindKeyboard() {
   addEventListener('keydown', (e) => {
     const b = KEYS[e.code];
-    if (!b) return;
+    if (!b || typing(e)) return;
     e.preventDefault();
     if (!e.repeat) press(b);
   });
   addEventListener('keyup', (e) => {
     const b = KEYS[e.code];
-    if (!b) return;
+    if (!b || typing(e)) return;
     e.preventDefault();
     release(b);
   });

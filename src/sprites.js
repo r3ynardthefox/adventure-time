@@ -1,5 +1,6 @@
-// All game art, in a GBA-era handheld RPG style: 16x24 characters with big
-// heads, 3-4 shade ramps, soft borders between grounds, bumpy tree canopies.
+// All game art, in a GBA-era handheld RPG style: big-headed characters
+// (16 wide, 18-30 tall), 3-4 shade ramps, soft borders between grounds,
+// bumpy tree canopies.
 // Characters are typed pixel by pixel, everything else is drawn with the
 // Grid helpers (shapes + auto-outline). Nothing is loaded from disk.
 import { Grid } from './gfx.js';
@@ -7,7 +8,8 @@ import { buildBuildings } from './buildings.js';
 import { glyph, textWidth } from './font.js';
 
 // ---------------------------------------------------------------- characters
-// 16x24 frames. Rows 21-22 are the feet; the hitbox sits on the bottom 16px.
+// The heroes (boy and girl): 16x24 frames. Rows 21-22 are the feet; the hitbox sits on the
+// bottom 16px.
 const P_DOWN = [
   '................',
   '......kkkk......',
@@ -75,7 +77,7 @@ const P_SIDE = [
   '...kzsssssskssk.',
   '...kZssssssspsk.',
   '....kSsssssssk..',
-  '.....kkSSSkk....',
+  '.....kkSSSkkk...',
   '....krrCCCrrk...',
   '....krCCyCCrk...',
   '....krCCCCsSk...',
@@ -86,6 +88,8 @@ const P_SIDE = [
   '.....kk...kk....',
   '................',
 ];
+// Grown-ups are taller (16x30), the little brother smaller (16x18). Every
+// character's feet sit on the bottom of its frame, so any height lines up.
 const NAGYI = [
   '................',
   '......kkkk......',
@@ -101,21 +105,131 @@ const NAGYI = [
   '...ksssRRsssk...',
   '....kSSSSSSk....',
   '...kvvvvvvvvk...',
-  '..kvvVwwwwVvvk..',
-  '..kvVwwwwwwVvk..',
+  '..kvvVvwwvVvvk..',
+  '..kvVvvwwvvVvk..',
+  '..kvVvvvvvvVvk..',
   '..ksVwwwwwwVsk..',
-  '..kVvwwwwwwvVk..',
+  '..kSVwwwwwwVSk..',
+  '...kvwwwwwwvk...',
+  '...kvwwwwwwvk...',
   '..kvvwwwwwwvvk..',
-  '..kvvvwwwwvvvk..',
+  '..kvvwwwwwwvvk..',
+  '..kVvwwwwwwvVk..',
+  '..kVvvwwwwvvVk..',
   '..kVvvvvvvvvVk..',
   '..kVVVVVVVVVVk..',
   '...kkkkkkkkkk...',
+  '....kddkkddk....',
   '................',
 ];
+const OCSI = [
+  '................',
+  '......k.kk......',
+  '.....kzkzzk.....',
+  '....kzzzzzzk....',
+  '...kzzzzzzzzk...',
+  '...kzssssssZk...',
+  '...kssssssssk...',
+  '...kskssssksk...',
+  '...kspssssspk...',
+  '....kssRRssk....',
+  '.....kSSSSk.....',
+  '....kyyyyyyk....',
+  '...ksyCyyCysk...',
+  '....kCCCCCCk....',
+  '....kCCCCCCk....',
+  '....kCCkkCCk....',
+  '....kddkkddk....',
+  '................',
+];
+// Second frame: Öcsi waves.
+const OCSI_WAVE = { 10: '.....kSSSSk.ks..', 11: '....kyyyyyykSk..', 12: '...ksyCyyCyk....' };
 
 const rows = (base, patch) => { const r = base.slice(); for (const [i, v] of Object.entries(patch)) r[i] = v; return r; };
 const DOWN_STEP = { 20: '...kCCCkkCCCk...', 21: '...kddk..kCCk...', 22: '....kk...kddk...', 23: '..........kk....' };
 const SIDE_STEP = { 20: '...kCCCkkCCCk...', 21: '..kddk....kddk..', 22: '...kk......kk...' };
+
+// The girl hero: same straw hat with a pink ribbon, long hair in two braids
+// with pink bows, and a red dress. Rows 0-7 (the hat) match the boy's.
+const hat = (rowsOf, ribbon) => rowsOf.slice(0, 8).map((r, i) => (i === 4 ? r.replace(/r/g, ribbon) : r));
+const G_DOWN = [
+  ...hat(P_DOWN, 'p'),
+  '.kzzzsssssszzzk.',
+  '.kzzssssssssSzk.',
+  '.kzsskssssksSzk.',
+  '.kzsskssssksSzk.',
+  '.kzspsssssspSzk.',
+  '.kzkSssssssSkzk.',
+  'kpzpkkSSSSkkpzpk',
+  '.kzkrrwwwwrrkzk.',
+  '..krrrRwwRrrrk..',
+  '..ksrrrrrrrrsk..',
+  '..kSkrrrrrrkSk..',
+  '..krrrrrrrrrrk..',
+  '..kRRRRRRRRRRk..',
+  '..kkkskkkkskkk..',
+  '....kdk..kdk....',
+  '................',
+];
+const G_UP = [
+  ...hat(P_UP, 'p'),
+  '.kzzzzzzzzzzzzk.',
+  '.kzzzzzzzzzzzzk.',
+  '.kzZzzzzzzzzZzk.',
+  '.kzZzzzzzzzzZzk.',
+  '.kzZZzzzzzzZZzk.',
+  '.kzkZZZZZZZZkzk.',
+  'kpzpkkSSSSkkpzpk',
+  '.kzkrrrrrrrrkzk.',
+  '..krrrRrrRrrrk..',
+  '..ksrrrrrrrrsk..',
+  '..kSkrrrrrrkSk..',
+  '..krrrrrrrrrrk..',
+  '..kRRRRRRRRRRk..',
+  '..kkkskkkkskkk..',
+  '....kdk..kdk....',
+  '................',
+];
+const G_SIDE = [
+  ...hat(P_SIDE, 'p'),
+  '..kzzzzssssssk..',
+  '..kzzzssssssssk.',
+  '..kzzsssssskssk.',
+  '..kzzsssssskssk.',
+  '..kzZssssssspsk.',
+  '..kzkSsssssssk..',
+  '.kpzpkkSSSkkk...',
+  '..kzkrrwwrrrk...',
+  '...kkrRrrrrrk...',
+  '....krRrrrsSk...',
+  '....krrrrrrrk...',
+  '...krrrrrrrrrk..',
+  '...kRRRRRRRRRk..',
+  '...kkkskkkskkk..',
+  '.....kdk.kdk....',
+  '................',
+];
+const G_DOWN_STEP = { 22: '....kdk..ksk....', 23: '.........kdk....' };
+const G_SIDE_STEP = { 21: '...kkskkkkkskk..', 22: '...kdk.....kdk..' };
+
+// One hero's frames: 3 for up/down (stand, step, other step), 2 for the sides.
+function heroFrames(down, up, side, downStep, sideStep, name) {
+  const C = (g) => g.toCanvas();
+  // The other step mirrors only the legs, so the face shading doesn't flip.
+  const mirror = (p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, [...v].reverse().join('')]));
+  const d = Grid.from(down, name + 'Down'), ds = Grid.from(rows(down, downStep), name + 'DownStep');
+  const ds2 = Grid.from(rows(down, mirror(downStep)), name + 'DownStep2');
+  const u = Grid.from(up, name + 'Up'), us = Grid.from(rows(up, downStep), name + 'UpStep');
+  const us2 = Grid.from(rows(up, mirror(downStep)), name + 'UpStep2');
+  const sd = Grid.from(side, name + 'Side'), ss = Grid.from(rows(side, sideStep), name + 'SideStep');
+  return {
+    down: [C(d), C(ds), C(ds2)],
+    up: [C(u), C(us), C(us2)],
+    right: [C(sd), C(ss)],
+    left: [C(sd.flipX()), C(ss.flipX())],
+    head: new Grid(16, 16).blit(d, 0, 0),
+  };
+}
 
 // --------------------------------------------------------------------- tiles
 // Tufts of grass: little "^" blades with a light tip.
@@ -528,7 +642,14 @@ function buildIcons() {
   return I;
 }
 
-// A white card with a big letter, used as an icon ("letter:T").
+// A blank white card; the game writes a smooth letter on it ("letter:T" icons).
+export function letterCard(w, h) {
+  const g = new Grid(w, h);
+  g.rect(1, 0, w - 2, h, 'k').rect(0, 1, w, h - 2, 'k').rect(1, 1, w - 2, h - 2, 'w');
+  return g.toCanvas();
+}
+
+// A white card with a big pixel letter (for the app icons).
 export function letterIcon(letter) {
   // Digraphs like "Sz" get a wider card so both letters stay big.
   const gls = [...letter].map(glyph);
@@ -549,28 +670,26 @@ export function letterIcon(letter) {
 
 export function buildArt() {
   const C = (g) => g.toCanvas();
-  const down = Grid.from(P_DOWN, 'down');
-  const downStep = Grid.from(rows(P_DOWN, DOWN_STEP), 'downStep');
-  const up = Grid.from(P_UP, 'up');
-  const upStep = Grid.from(rows(P_UP, DOWN_STEP), 'upStep');
-  const side = Grid.from(P_SIDE, 'side');
-  const sideStep = Grid.from(rows(P_SIDE, SIDE_STEP), 'sideStep');
+  const boy = heroFrames(P_DOWN, P_UP, P_SIDE, DOWN_STEP, SIDE_STEP, 'boy');
+  const girl = heroFrames(G_DOWN, G_UP, G_SIDE, G_DOWN_STEP, G_SIDE_STEP, 'girl');
   const nagyi = Grid.from(NAGYI, 'nagyi');
-  const nagyiHead = new Grid(16, 16).blit(nagyi, 0, 0);
+  const ocsi = Grid.from(OCSI, 'ocsi');
+  const ocsiWave = Grid.from(rows(OCSI, OCSI_WAVE), 'ocsiWave');
+  const head = (g) => new Grid(16, 16).blit(g, 0, 0);
 
   const grassA = grass([[2, 3], [10, 2], [6, 9], [12, 11], [1, 13]], [[8, 6], [14, 7], [4, 14]]);
   const grassB = grass([[4, 2], [11, 6], [2, 10], [9, 13]], [[13, 1], [7, 9], [15, 14]]);
 
   const icons = buildIcons();
-  icons.nagyi = nagyiHead;
+  icons.nagyi = head(nagyi);
+  icons.ocsi = head(ocsi);
+  icons.boy = boy.head;
+  icons.girl = girl.head;
+  delete boy.head; delete girl.head;
   const art = {
-    player: {
-      down: [C(down), C(downStep), C(downStep.flipX())],
-      up: [C(up), C(upStep), C(upStep.flipX())],
-      right: [C(side), C(sideStep)],
-      left: [C(side.flipX()), C(sideStep.flipX())],
-    },
-    nagyi: C(nagyi),
+    // The two heroes the child can choose from (frames per direction).
+    heroes: { boy, girl },
+    npcs: { nagyi: [C(nagyi)], ocsi: [C(ocsi), C(ocsiWave)] },
     tiles: {
       grass: C(grassA),
       grass2: C(grassB),

@@ -1,12 +1,14 @@
 import { TILE as T, MAPS, groundOf, arrival, START, WAKE, FIELD_KEYS, TREE_APPLES, TREE_KINDS, CHAR_OFFSET, buildObjects } from './world.js';
-import { buildArt, letterIcon } from './sprites.js';
-import { drawText, textWidth, wrapText } from './font.js';
+import { buildArt, letterCard } from './sprites.js';
+import { Create } from './create.js';
+import { textWidth, wrapText, drawTextItems } from './text.js';
+import { drawLogo, logoSize } from './logo.js';
 import { PAL } from './palette.js';
 import { input } from './input.js';
 import { sfx, audioSettings, setSound, setMusic, startMusic } from './audio.js';
 import { say, stopSpeech } from './speech.js';
 import {
-  STEPS, CROPS, GIFTS, INTRO, FREE_CHAT, FREE_GOAL, SLEEP_STEPS,
+  STEPS, CROPS, GIFTS, INTRO, FREE_CHAT, OCSI_CHAT, FREE_GOAL, SLEEP_STEPS, NO_NAME,
   numberWord, numberAttr, ordinal, cap, withArticle, firstLetter, letterLine,
 } from './quests.js';
 
@@ -14,12 +16,14 @@ import {
 // the full width with whole-number pixel scaling (about GBA size: ~225-240
 // wide, 160+ tall). ES module exports are live, so importers see updates.
 export let W = 240, H = 160;
-const SAVE_KEY = 'betukert-save-v1';
+const SAVE_KEY = 'betukert-save-v1'; // the game's first name; kept so saves still load
 const MAX_APPLES = 5;
 const SPEED = 52; // px per second
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const IDLE_SEQ = [0, 0, 0, 0, 0, 0, 1];
+const LETTER_S = 1.7; // text size of the letter on letter cards
+const IDLE_WAVE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0]; // Öcsi waves twice every 3 s
 
 // Places on the camera axis: centre a map that is smaller than the view.
 const camAxis = (p, view, size) => (size <= view ? Math.round((size - view) / 2) : Math.round(clamp(p - view / 2, 0, size - view)));
@@ -32,6 +36,7 @@ function newState() {
     inv: { apple: 0, tok: 0, repa: 0, eper: 0 },
     field, map: START.map, px: START.x, py: START.y, dir: START.dir,
     sound: true, music: true,
+    hero: null, name: null, // chosen at the start: 'boy' | 'girl', and a name ('' = none)
   };
 }
 
@@ -45,6 +50,7 @@ export class Game {
     this.g = this.buf.getContext('2d');
     this.art = buildArt();
     this.iconCache = {};
+    this.textQ = []; // text to draw smooth on top of the pixel layer (see flushText)
     this.s = newState();
     this.hasSave = this.load();
     setSound(this.s.sound);
@@ -55,6 +61,7 @@ export class Game {
     this.moving = false;
     this.dialog = null;
     this.picker = null;
+    this.create = null;
     this.timers = [];
     this.busy = 0;
     this.fadeA = 0;
@@ -66,6 +73,7 @@ export class Game {
     this.questFlash = 0;
     this.act = null;
     this.chatIdx = 0;
+    this.ocsiIdx = 0;
     this.cam = { x: 0, y: 0 };
     this.objCache = {};
     this.appleTree = this.objectsFor('farm').find((o) => o.apples);
@@ -123,7 +131,13 @@ export class Game {
 
   // ------------------------------------------------------------ helpers
   icon(name) {
-    if (name.startsWith('letter:')) return (this.iconCache[name] ||= letterIcon(name.slice(7)));
+    if (name.startsWith('letter:')) {
+      // Letter cards: a pixel card with a smooth letter written on it (drawIcon).
+      return (this.iconCache[name] ||= (() => {
+        const l = name.slice(7);
+        return letterCard(Math.max(16, textWidth(l, LETTER_S) + 6), /[ÁÉÍÓÖŐÚÜŰ]/.test(l) ? 20 : 16);
+      })());
+    }
     return this.art.icons[name];
   }
   curStep() { return STEPS[this.s.step] || null; }
@@ -132,27 +146,51 @@ export class Game {
 
   // ------------------------------------------------------------ flow
   startGame() {
-    this.mode = 'play';
     startMusic();
-    if (this.hasSave) {
-      const st = this.curStep();
-      const lines = [{ text: `Szia! Folytassuk! ${cap(ordinal(this.s.day))} nap van.`, icons: ['sun', 'heart'] }];
-      if (st) lines.push({ text: st.goal.text, voice: st.goal.voice, icons: st.goal.icons });
-      this.showDialog(lines);
-    } else {
-      this.showDialog(INTRO);
-    }
+    // New players (and saves from before the hero choice) first say who they are.
+    if (this.s.name == null) this.openCreate(() => this.welcome(), () => { this.mode = 'title'; });
+    else { this.mode = 'play'; this.welcome(); }
+  }
+  welcome() {
+    const s = this.s, st = this.curStep();
+    if (!this.hasSave || (s.step === 0 && s.day === 1)) { this.showDialog(INTRO); return; }
+    const lines = [{ text: `Szia, {name}! Folytassuk! ${cap(ordinal(s.day))} nap van.`, icons: ['sun', 'heart'] }];
+    if (st) lines.push({ text: st.goal.text, voice: st.goal.voice, icons: st.goal.icons });
+    this.showDialog(lines);
+  }
+
+  // Choose boy/girl and a name; then(…) runs when done, back(…) on B from the
+  // first screen (none: there is no way back).
+  // `was`: the choice to start from (by default the current one).
+  openCreate(then, back = null, was = this.s) {
+    this.mode = 'create';
+    this.dialog = null;
+    this.picker = null;
+    this.create = new Create(this, {
+      hero: was.hero,
+      name: was.name,
+      onDone: ({ hero, name }) => {
+        Object.assign(this.s, { hero, name });
+        this.create = null;
+        this.mode = 'play';
+        this.save();
+        then();
+      },
+      onBack: back && (() => { this.create = null; back(); }),
+    });
   }
 
   restart() {
-    const { sound, music } = this.s;
+    const { sound, music, hero, name } = this.s;
     this.s = newState();
-    this.s.sound = sound;
-    this.s.music = music;
+    Object.assign(this.s, { sound, music });
+    this.hasSave = false;
     this.setMap(this.s.map);
     this.save();
-    this.showDialog(INTRO);
+    // Start over from "who are you?", with the old choice ready to keep.
+    this.openCreate(() => this.welcome(), null, { hero, name });
   }
+  heroArt() { return this.art.heroes[this.s.hero] || this.art.heroes.boy; }
 
   // A game event happened; advance the quest if it completes the current step.
   emit(ev) {
@@ -179,7 +217,10 @@ export class Game {
 
   // ------------------------------------------------------------ dialog
   showDialog(lines, onDone = null, delay = 0.25) {
-    this.dialog = { lines: lines.map((l) => (typeof l === 'string' ? { text: l } : l)), i: 0, onDone, delay };
+    const name = this.s.name || NO_NAME;
+    const fill = (t) => t && t.replace(/\{name\}/g, name);
+    lines = lines.map((l) => (typeof l === 'string' ? { text: l } : l)).map((l) => ({ ...l, text: fill(l.text), voice: fill(l.voice) }));
+    this.dialog = { lines, i: 0, onDone, delay };
     if (delay <= 0) this.startLine();
   }
   startLine() {
@@ -188,15 +229,15 @@ export class Game {
     d.textX = line.portrait ? 34 : 12;
     d.wrapped = wrapText(line.text, W - 14 - d.textX);
     if (line.fanfare) sfx.fanfare();
-    if (!line.count) say(line.voice || line.text);
+    if (!line.count) say(line.voice || line.text, { pitch: line.pitch });
     else stopSpeech();
   }
   sayLine(line) {
     if (line.count) {
       const words = [];
       for (let i = 1; i <= line.count.n; i++) words.push(numberWord(i));
-      say(cap(words.join(', ')) + '! ' + (line.count.then || ''));
-    } else say(line.voice || line.text);
+      say(cap(words.join(', ')) + '! ' + (line.count.then || ''), { pitch: line.pitch });
+    } else say(line.voice || line.text, { pitch: line.pitch });
   }
   updateDialog(dt) {
     const d = this.dialog;
@@ -212,8 +253,8 @@ export class Game {
       while (d.revealed < line.count.n && d.ct >= (d.revealed + 1) * 0.8) {
         d.revealed++;
         sfx.pop();
-        say(cap(numberWord(d.revealed)), { queue: true });
-        if (d.revealed === line.count.n && line.count.then) say(line.count.then, { queue: true });
+        say(cap(numberWord(d.revealed)), { queue: true, pitch: line.pitch });
+        if (d.revealed === line.count.n && line.count.then) say(line.count.then, { queue: true, pitch: line.pitch });
       }
     }
     const countDone = !line.count || d.revealed >= line.count.n;
@@ -313,6 +354,7 @@ export class Game {
     const opts = () => [
       { value: 'sound', icon: s.sound ? 'speaker' : 'speakerOff', word: s.sound ? 'Hang: bekapcsolva' : 'Hang: kikapcsolva' },
       { value: 'music', icon: s.music ? 'note' : 'noteOff', word: s.music ? 'Zene: bekapcsolva' : 'Zene: kikapcsolva' },
+      { value: 'hero', icon: s.hero === 'girl' ? 'girl' : 'boy', word: 'Ki vagy te?' },
       { value: 'restart', icon: 'restart', word: 'Újrakezdés' },
       { value: 'close', icon: 'check', word: 'Vissza a játékhoz' },
     ];
@@ -329,6 +371,13 @@ export class Game {
           s.music = !s.music;
           setMusic(s.music);
           say(s.music ? 'Zene bekapcsolva' : 'Zene kikapcsolva');
+        } else if (v === 'hero') {
+          // Change boy/girl or the name; the garden stays as it is.
+          this.openCreate(
+            () => this.showDialog([{ text: 'Szia, {name}!', icons: [s.hero, 'heart'] }], null, 0),
+            () => { this.mode = 'play'; },
+          );
+          return true;
         } else if (v === 'restart') {
           this.showPicker({
             prompt: { icons: ['restart', 'cross'], voice: 'Biztosan elölről kezded? Minden elveszik.' },
@@ -349,16 +398,18 @@ export class Game {
 
   // ------------------------------------------------------------ world logic
   hitbox(px, py) { return { x0: px + 3, y0: py + 10, x1: px + 13, y1: py + 16 }; }
-  // Nagyi stands wherever the current map puts her (only the farm, for now).
-  nagyiBox() { const n = this.M.nagyi; return { x0: n.x + 2, y0: n.y + 8, x1: n.x + 14, y1: n.y + 16 }; }
+  // People stand wherever the current map puts them (only the farm, for now).
+  // Whatever their height, they block the bottom half of their tile.
+  npcBox(n) { return { x0: n.x + 2, y0: n.y + 8, x1: n.x + 14, y1: n.y + 16 }; }
   blocked(px, py) {
     const h = this.hitbox(px, py);
     for (const [x, y] of [[h.x0, h.y0], [h.x1 - 0.01, h.y0], [h.x0, h.y1 - 0.01], [h.x1 - 0.01, h.y1 - 0.01]]) {
       if (this.M.solid(Math.floor(x / T), Math.floor(y / T))) return true;
     }
-    if (!this.M.nagyi) return false;
-    const n = this.nagyiBox();
-    return h.x0 < n.x1 && h.x1 > n.x0 && h.y0 < n.y1 && h.y1 > n.y0;
+    return (this.M.npcs || []).some((npc) => {
+      const n = this.npcBox(npc);
+      return h.x0 < n.x1 && h.x1 > n.x0 && h.y0 < n.y1 && h.y1 > n.y0;
+    });
   }
   movePlayer(dt) {
     const s = this.s;
@@ -395,17 +446,20 @@ export class Game {
     const f = this.feetTile(), [vx, vy] = DIRV[this.s.dir];
     return { tx: f.x + vx, ty: f.y + vy };
   }
-  facingNagyi() {
-    if (!this.M.nagyi) return false;
+  // The person in front of the player, if any.
+  facingNpc() {
     const s = this.s, [vx, vy] = DIRV[s.dir];
     const fx = s.px + 8 + vx * 10, fy = s.py + 13 + vy * 10;
-    const n = this.nagyiBox();
-    if (fx >= n.x0 - 3 && fx <= n.x1 + 3 && fy >= n.y0 - 6 && fy <= n.y1 + 3) return true;
     const t = this.target();
-    return t.tx === this.M.nagyi.x / T && t.ty === this.M.nagyi.y / T;
+    return (this.M.npcs || []).find((npc) => {
+      const n = this.npcBox(npc);
+      if (fx >= n.x0 - 3 && fx <= n.x1 + 3 && fy >= n.y0 - 6 && fy <= n.y1 + 3) return true;
+      return t.tx === npc.x / T && t.ty === npc.y / T;
+    }) || null;
   }
   contextAction() {
-    if (this.facingNagyi()) return { kind: 'talk', icon: 'speech' };
+    const npc = this.facingNpc();
+    if (npc) return { kind: 'talk', icon: 'speech', npc: npc.id };
     const { tx, ty } = this.target();
     const to = this.M.doorTo(tx, ty);
     if (to) return { kind: 'door', icon: 'house', to };
@@ -432,7 +486,7 @@ export class Game {
     const f = a.tx != null ? s.field[`${a.tx},${a.ty}`] : null;
     const wx = a.tx * T, wy = a.ty * T;
     switch (a.kind) {
-      case 'talk': this.talkNagyi(); break;
+      case 'talk': if (a.npc === 'ocsi') this.talkOcsi(); else this.talkNagyi(); break;
       case 'shake':
         s.treeApples--;
         s.inv.apple++;
@@ -557,6 +611,10 @@ export class Game {
     s.treeApples = MAX_APPLES;
     s.day++;
   }
+  talkOcsi() {
+    const line = OCSI_CHAT[this.ocsiIdx++ % OCSI_CHAT.length];
+    this.showDialog([{ portrait: 'ocsi', pitch: 1.5, ...line }], null, 0);
+  }
   talkNagyi() {
     if (this.emit({ type: 'talk' })) return;
     const st = this.curStep(), s = this.s;
@@ -626,6 +684,7 @@ export class Game {
       if (input.pressed.a || input.pressed.start || input.taps.length) this.startGame();
       return;
     }
+    if (this.mode === 'create') { this.moving = false; this.create.update(); return; }
     if (this.picker) { this.moving = false; this.updatePicker(); return; }
     if (this.dialog) { this.moving = false; this.updateDialog(dt); return; }
     if (this.busy > 0) { this.moving = false; return; }
@@ -658,16 +717,24 @@ export class Game {
     g.fillStyle = PAL.Y;
     for (const [px, py] of [[x + 1, y + 1], [x + w - 2, y + 1], [x + 1, y + h - 2], [x + w - 2, y + h - 2]]) g.fillRect(px, py, 1, 1);
   }
-  text(str, x, y, col = PAL.k, s = 1) { return drawText(this.g, str, x, y, col, s); }
-  // Handheld-RPG style text: dark ink with a soft light shadow.
-  textS(str, x, y, col = PAL.k, shadow = PAL.n, s = 1) {
-    drawText(this.g, str, x + s, y + s, shadow, s);
-    return drawText(this.g, str, x, y, col, s);
+  // Text is queued and drawn smooth at full screen resolution (flushText);
+  // x, y are game pixels, y = top of a capital letter. Returns the end x.
+  text(str, x, y, col = PAL.k, s = 1) { this.textQ.push({ str, x, y, col, s }); return x + textWidth(str, s); }
+  // Dark ink with a soft light shadow.
+  textS(str, x, y, col = PAL.k, shadow = PAL.n, s = 1) { this.textQ.push({ str, x, y, col, s, shadow }); return x + textWidth(str, s); }
+  outlined(str, x, y, fill, line, s = 1) { this.textQ.push({ str, x, y, col: fill, s, outline: line }); }
+  // Puts the pixel layer drawn so far on the screen, the queued text on top,
+  // and starts a fresh transparent layer (so later windows cover that text).
+  flushText() {
+    const sc = this.sctx;
+    sc.imageSmoothingEnabled = false;
+    sc.drawImage(this.buf, 0, 0, this.screen.width, this.screen.height);
+    if (this.textQ.length) drawTextItems(sc, this.textQ, this.screen.width / W);
+    this.textQ.length = 0;
+    this.g.clearRect(0, 0, W, H);
   }
-  outlined(str, x, y, fill, line, s = 1) {
-    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) drawText(this.g, str, x + ox * s, y + oy * s, line, s);
-    drawText(this.g, str, x, y, fill, s);
-  }
+  // A new window is about to be drawn over everything: text below it must go first.
+  layer() { if (this.textQ.length) this.flushText(); }
   // A small down-pointing triangle, w px wide at the top.
   arrowDown(x, y, w, col) {
     this.g.fillStyle = col;
@@ -675,7 +742,14 @@ export class Game {
   }
   drawIcon(name, x, y, scale = 1) {
     const img = this.icon(name);
-    if (img) this.g.drawImage(img, Math.round(x), Math.round(y), img.width * scale, img.height * scale);
+    if (!img) return;
+    x = Math.round(x); y = Math.round(y);
+    const w = img.width * scale, h = img.height * scale;
+    this.g.drawImage(img, x, y, w, h);
+    if (name.startsWith('letter:')) {
+      const l = name.slice(7), s = LETTER_S * scale;
+      this.textQ.push({ str: l, x: x + (w - textWidth(l, s)) / 2, y: y + h - 2 * scale - 7 * s, col: PAL.R, s });
+    }
   }
 
   render() {
@@ -684,20 +758,22 @@ export class Game {
     g.fillStyle = PAL.k;
     g.fillRect(0, 0, W, H);
     if (this.mode === 'title') this.renderTitle();
-    else {
+    else if (this.mode === 'create') {
+      this.renderWorld({ cam: { x: 8, y: 30 }, hidePlayer: true, map: 'farm' });
+      this.create.render();
+    } else {
       this.renderWorld();
       this.renderHUD();
-      if (this.banner) this.renderBanner();
-      if (this.dialog && this.dialog.delay <= 0) this.renderDialog();
-      if (this.picker) this.renderPicker();
+      if (this.banner) { this.layer(); this.renderBanner(); }
+      if (this.dialog && this.dialog.delay <= 0) { this.layer(); this.renderDialog(); }
+      if (this.picker) { this.layer(); this.renderPicker(); }
     }
     if (this.fadeA > 0) {
+      this.layer();
       g.fillStyle = `rgba(60,66,72,${this.fadeA})`;
       g.fillRect(0, 0, W, H);
     }
-    const sc = this.sctx;
-    sc.imageSmoothingEnabled = false;
-    sc.drawImage(this.buf, 0, 0, this.screen.width, this.screen.height);
+    this.flushText();
   }
 
   drawTile(M, tx, ty, x, y) {
@@ -785,17 +861,20 @@ export class Game {
       for (const [ox, oy, w, h] of [[0, 0, 4, 1], [0, 0, 1, 4], [12, 0, 4, 1], [15, 0, 1, 4], [0, 15, 4, 1], [0, 12, 1, 4], [12, 15, 4, 1], [15, 12, 1, 4]]) g.fillRect(x + ox, y + oy, w, h);
     }
 
-    const n = M.nagyi;
-    if (!opts.hidePlayer && n) ents.push(
+    // People: feet on the bottom of their tile, whatever their height.
+    // Nagyi breathes slowly; Öcsi waves now and then.
+    if (!opts.hidePlayer) for (const n of M.npcs || []) ents.push(
       { y: n.y + 16, draw: () => {
-        const x = n.x - cx, y = n.y - cy;
+        const F = this.art.npcs[n.id], x = n.x - cx, y = n.y - cy;
+        const img = F.length > 1 ? F[IDLE_WAVE[Math.floor(this.t * 4) % IDLE_WAVE.length]] : F[0];
+        const bob = F.length > 1 ? 0 : Math.floor(this.t * 1.5) % 2;
         this.shadow(x, y);
-        g.drawImage(this.art.nagyi, x, y - CHAR_OFFSET - (Math.floor(this.t * 1.5) % 2));
+        g.drawImage(img, x, y + T - img.height - bob);
       } },
     );
     if (!opts.hidePlayer) {
       ents.push({ y: s.py + 16, draw: () => {
-        const P = this.art.player[s.dir];
+        const P = this.heroArt()[s.dir];
         let fr = 0;
         if (this.moving) {
           const k = Math.floor(this.walkT * 8);
@@ -941,17 +1020,22 @@ export class Game {
     const icons = line.count ? Array(d.revealed).fill(line.count.icon) : line.icons || [];
     const slots = line.count ? line.count.n : icons.length;
     if (slots) {
-      const bw = slots * 18 + 6, bx = Math.round((W - bw) / 2), iy = by - 25;
+      // Each picture gets its own width (letter cards like "Sz" are wider).
+      const ws = Array.from({ length: slots }, (_, i) => (icons[i] || line.count?.icon) ? Math.max(16, this.icon(icons[i] || line.count.icon)?.width || 16) : 16);
+      const bw = ws.reduce((a, w) => a + w + 2, 0) + 4, bx = Math.round((W - bw) / 2), iy = by - 25;
       this.panel(bx, iy, bw, 22, PAL.w, PAL.d);
       g.fillStyle = PAL.d; g.fillRect(bx + bw / 2 - 1, iy + 22, 3, 1); g.fillRect(bx + bw / 2, iy + 23, 1, 1);
+      let x = bx + 4;
       for (let i = 0; i < slots; i++) {
         if (icons[i]) {
           const bounce = line.count ? 0 : Math.floor(this.t * 2 + i) % 4 === 0 ? -1 : 0;
-          this.drawIcon(icons[i], bx + 4 + i * 18, iy + 3 + bounce);
+          const h = this.icon(icons[i])?.height || 16; // taller cards (Ő) reach up
+          this.drawIcon(icons[i], x, iy + 3 + bounce - (h - 16));
         } else {
           g.fillStyle = PAL.n;
-          g.fillRect(bx + 8 + i * 18, iy + 7, 8, 8);
+          g.fillRect(x + 4, iy + 7, 8, 8);
         }
+        x += ws[i] + 2;
       }
     }
     // replay-voice button
@@ -1006,18 +1090,28 @@ export class Game {
     const g = this.g, oy = Math.max(0, Math.round((H - 160) / 2));
     g.fillStyle = 'rgba(60,66,72,0.35)';
     g.fillRect(0, 0, W, H);
-    const title = 'BETŰKERT';
-    const tw = textWidth(title, 3) + 24;
-    const tx = Math.round((W - tw) / 2);
-    this.frame(tx, oy + 10, tw, 36, PAL.y);
-    this.textS(title, tx + 12, oy + 21, PAL.R, PAL.o, 3);
-    const sub = 'Kertészkedj és tanulj!';
-    this.outlined(sub, Math.round((W - textWidth(sub)) / 2), oy + 52, PAL.w, PAL.k);
-    const fr = Math.floor(this.t * 2) % 2;
-    g.drawImage(this.art.player.down[fr ? 1 : 0], W / 2 - 40, oy + 66, 32, 48);
-    g.drawImage(this.art.nagyi, W / 2 + 8, oy + 66 - fr, 32, 48);
-    this.drawIcon('pumpkin', W / 2 - 72, oy + 96, 2);
-    this.drawIcon('letter:T', W / 2 + 48, oy + 96, 2);
+    // The logo (src/logo.js) on a soft dark glow.
+    const L = logoSize(W - 24), cy = oy + 4 + L.size * 0.75;
+    const glow = g.createRadialGradient(W / 2, cy, 4, W / 2, cy, W * 0.55);
+    glow.addColorStop(0, 'rgba(40,30,44,0.55)');
+    glow.addColorStop(1, 'rgba(40,30,44,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, cy + W * 0.4);
+    this.textQ.push({ draw: (ctx, k) => drawLogo(ctx, k, W / 2, oy + 4, this.t, W - 24) });
+    // Öcsi, the hero (both to choose from before a game is started) and
+    // Nagyi side by side at 2x, feet on one line.
+    const fr = Math.floor(this.t * 2) % 2, base = oy + 124;
+    const heroes = this.s.hero ? [this.heroArt()] : [this.art.heroes.boy, this.art.heroes.girl];
+    const people = [
+      [this.art.npcs.ocsi[fr], 0],
+      ...heroes.map((h) => [h.down[fr ? 1 : 0], 0]),
+      [this.art.npcs.nagyi[0], fr],
+    ];
+    const pw = people.length * 36 - 4;
+    let x = Math.round((W - pw) / 2);
+    this.drawIcon('pumpkin', x - 38, oy + 100, 2);
+    this.drawIcon('letter:T', x + pw + 6, oy + 100, 2);
+    for (const [img, bob] of people) { g.drawImage(img, x, base - img.height * 2 - bob, 32, img.height * 2); x += 36; }
     if (Math.floor(this.t * 2) % 2 === 0) {
       const st = this.hasSave ? 'FOLYTATÁS' : 'START';
       const w = textWidth(st) + 26;
@@ -1026,6 +1120,6 @@ export class Game {
       this.drawIcon('btnA', x + 3, oy + 136);
       this.textS(st, x + 21, oy + 141);
     }
-    this.textS('v0.7', W - 22, H - 10, PAL.w, PAL.k);
+    this.textS('v0.8', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

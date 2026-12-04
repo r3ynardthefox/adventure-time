@@ -146,7 +146,11 @@ export const MAPS = {
       { img: 'barn', tx: 20, ty: 2, w: 6, h: 5 },
       { img: 'cottage', tx: 2, ty: 16, w: 5, h: 5 },
     ],
-    nagyi: { x: 6 * TILE, y: 12 * TILE },
+    // People standing around: Nagyi (grown-up) and Öcsi (little brother).
+    npcs: [
+      { id: 'nagyi', x: 6 * TILE, y: 12 * TILE },
+      { id: 'ocsi', x: 18 * TILE, y: 16 * TILE },
+    ],
   }),
   home: makeMap('home', ROOM_ROWS, { style: 'home', solid: 'W E', doors: { E: 'farm' }, furniture: HOME_FURN }),
   nagyi: makeMap('nagyi', ROOM_ROWS, { style: 'nagyi', solid: 'W E', doors: { E: 'farm' }, furniture: NAGYI_FURN }),

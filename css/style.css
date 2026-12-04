@@ -32,6 +32,7 @@ body {
 }
 
 #screen-area {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   justify-content: center;
@@ -159,4 +160,54 @@ body {
 @media (min-width: 481px) {
   body { background: #3e3646; }
   #device { box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+}
+
+/* Typing the name: a real text field over the game screen, so the phone's
+   own keyboard can be used. src/create.js sets its position and size. */
+#name-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#name-box[hidden] { display: none; }
+#name-input {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 0 10px;
+  font: 700 22px ui-rounded, "SF Pro Rounded", system-ui, sans-serif; /* 16px+ stops iOS zooming in */
+  text-align: center;
+  color: #3c4248;
+  background: #f5f5f0;
+  border: 3px solid #a38363;
+  border-radius: 8px;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+#name-input:focus { border-color: #d1a06f; }
+#name-input::placeholder { color: #989ca8; font-weight: 600; }
+#name-box .row { flex: 0 0 42%; display: flex; gap: 8px; }
+#name-box button {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  border-radius: 8px;
+  font: 700 17px ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  color: #3c4248;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#name-box button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+#name-ok { background: #8cb57c; flex: 1.5 !important; }
+#name-back { background: #ced2d6; }
+#name-box.warn #name-input { border-color: #c77a71; animation: shake .4s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
 }

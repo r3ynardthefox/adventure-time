@@ -1,11 +1,11 @@
-# Betűkert 🌱
+# Kalandra fel! 🌱
 
-A cozy retro farming RPG for Hungarian 1st graders (ages 6–7). The player grows vegetables, helps Nagyi (Grandma) and learns letters, counting and songs along the way. It is built for children who **can't read yet**: every line is read aloud, and every instruction also appears as a row of pictures.
+A cozy retro farming RPG for Hungarian 1st graders (ages 6–7). The player grows vegetables, helps Nagyi (Grandma), plays with Öcsi (little brother) and learns letters, counting and songs along the way. It is built for children who **can't read yet**: every line is read aloud, and every instruction also appears as a row of pictures.
 
 - Runs in the browser and is built for a portrait phone screen (tested on an emulated iPhone 13 mini).
 - Plain JavaScript and Canvas: no engine, no build step, no dependencies.
 - A Game Boy Advance–sized screen (about 225–240 × 160–225 pixels, sized to fill the phone width with sharp whole-number scaling) in a GBA-era handheld RPG art style. All the art is original.
-- All art, the font, the sound effects and the music are generated in code, so there are no asset licences to manage.
+- All art, the sound effects and the music are generated in code. The one outside asset is the title logo's font, [Luckiest Guy](https://fonts.google.com/specimen/Luckiest+Guy) by Astigmatic (Apache License 2.0, in `fonts/`).
 
 ## Playing
 
@@ -48,9 +48,12 @@ src/game.js           game logic: movement, actions, dialog, picker, rendering
 src/quests.js         ALL quest text and quest steps (content as data)
 src/world.js          the maps (farm and rooms, one character per tile), doors, furniture
 src/sprites.js        pixel art: characters, ground, trees, icons
+src/create.js         the start screens: choose boy or girl, type a name (phone keyboard)
 src/buildings.js      pixel art: houses, barn, room walls and floors, furniture
 src/gfx.js            mini pixel-art toolkit (shapes, auto-outline)
-src/font.js           bitmap font with full Hungarian accents
+src/logo.js           the title logo (cartoon letters on an arch)
+src/text.js           on-screen text: a smooth rounded font drawn at full screen resolution
+src/font.js           bitmap font (only for the pixel letters inside icons)
 src/audio.js          sound effects and an original pentatonic tune (Web Audio)
 src/speech.js         narration (browser text-to-speech, hu-HU)
 src/input.js          touch buttons, keyboard, screen taps

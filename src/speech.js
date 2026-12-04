@@ -19,20 +19,21 @@ if (synth) {
 
 export const hasHungarianVoice = () => !!voice;
 
-function utter(text) {
+function utter(text, pitch = 1.08) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'hu-HU';
   if (voice) u.voice = voice;
   u.rate = 0.9;
-  u.pitch = 1.08;
+  u.pitch = pitch;
   u.onstart = () => duck(true);
   u.onend = u.onerror = () => { if (!synth.pending) duck(false); };
   return u;
 }
 
-export function say(text, { queue = false } = {}) {
+// pitch: a higher voice for small children (Öcsi).
+export function say(text, { queue = false, pitch } = {}) {
   if (!synth || !audioSettings.sound || !text) return;
-  const u = utter(text);
+  const u = utter(text, pitch);
   if (queue) { synth.speak(u); return; }
   const my = ++token;
   if (synth.speaking || synth.pending) {
@@ -55,5 +56,5 @@ export function unlockSpeech() {
   if (!synth || unlocked) return;
   unlocked = true;
   pickVoice();
-  synth.speak(utter('Betűkert!'));
+  synth.speak(utter('Kalandra fel!'));
 }

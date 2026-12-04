@@ -34,8 +34,12 @@ export const letterLine = (letter) => `${letter} betűvel kezdődik.`;
 
 const has = (game, fn) => Object.values(game.s.field).some(fn);
 
+// {name} in a line becomes the child's name (or "kis kertész" without one).
+// Names are only used on their own ("Szia, Peti!"), never with endings.
+export const NO_NAME = 'kis kertész';
+
 export const INTRO = [
-  { text: 'Szia! Ez itt a te kis kerted.', icons: ['house', 'sprout'] },
+  { text: 'Szia, {name}! Ez itt a te saját kerted.', icons: ['house', 'sprout'] },
   { text: 'Nagyi már vár rád. Menj oda hozzá!', icons: ['nagyi', 'heart'] },
   { text: 'Lépkedj a nyilakkal, és nyomd meg az A gombot!', icons: ['btnA'] },
 ];
@@ -47,7 +51,7 @@ export const STEPS = [
     goal: { icons: ['nagyi', 'btnA'], text: 'Menj oda Nagyihoz!', voice: 'Menj oda Nagyihoz, és nyomd meg az A gombot!' },
     done: (g, ev) => ev?.type === 'talk',
     after: [
-      { text: 'Szia, kis kertész! Én vagyok Nagyi.', icons: ['nagyi', 'heart'] },
+      { text: 'Szia, {name}! Én vagyok Nagyi.', icons: ['nagyi', 'heart'] },
       { text: 'Segítesz nekem a kertben?', icons: ['hoe', 'seed', 'can'] },
       { text: 'Először kapáld fel a földet a kerítésen belül!', icons: ['hoe', 'soil'] },
     ],
@@ -113,7 +117,7 @@ export const STEPS = [
     goal: { icons: ['can', 'sprout'], text: 'Öntözd meg a kis növényt!', voice: 'Öntözd meg a kis növényt! Állj elé, és nyomd meg az A gombot!' },
     done: (g) => has(g, (f) => f.crop?.type === 'tok' && f.wet),
     after: [
-      { text: 'Ügyes vagy! Holnapra megnő.', icons: ['sprout', 'pumpkin'] },
+      { text: 'Ügyes vagy, {name}! Holnapra megnő.', icons: ['sprout', 'pumpkin'] },
       { text: 'Addig ültethetsz más magot is, vagy szedhetsz almát.', icons: ['seed', 'apple'] },
       { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'bed'] },
     ],
@@ -142,7 +146,7 @@ export const STEPS = [
     done: (g, ev) => ev?.type === 'talk' && g.s.inv.tok > 0,
     consume: (g) => { g.s.inv.tok--; g.s.hearts++; },
     after: [
-      { text: 'Köszönöm, kis kertész! Főzök belőle tökfőzeléket.', icons: ['pumpkin', 'heart'] },
+      { text: 'Köszönöm, {name}! Főzök belőle tökfőzeléket.', icons: ['pumpkin', 'heart'] },
       { text: 'T, mint tök. T, mint tehén. Megtanultad a T betűt!', icons: ['letter:T', 'star'], fanfare: true },
       { text: 'Most már szabadon kertészkedhetsz. Ültess répát és epret is!', icons: ['carrot', 'strawberry'] },
     ],
@@ -158,6 +162,16 @@ export const FREE_CHAT = [
   { text: 'Az almafán minden reggel új alma terem.', icons: ['apple', 'sun'] },
   { text: 'Gyere be hozzám is! A házamban alszik a cicám.', icons: ['house', 'heart'] },
   { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'bed'] },
+];
+
+// Öcsi, the little brother, says something small each time (higher voice).
+export const OCSI_CHAT = [
+  { text: 'Szia, {name}! Én vagyok az öcséd, Öcsi. Még kicsi vagyok!', icons: ['ocsi', 'heart'] },
+  { text: 'Egy, kettő, három alma!', count: { icon: 'apple', n: 3, then: 'alma!' } },
+  { text: 'A tehén azt mondja: múú!', icons: ['cow'] },
+  { text: 'A, mint alma! Ezt már tudom!', icons: ['letter:A', 'apple'] },
+  { text: 'Holnap én is ültetek magot!', icons: ['seed', 'sprout'] },
+  { text: 'Nézd, milyen szépen süt a nap!', icons: ['sun', 'heart'] },
 ];
 
 export const FREE_GOAL = 'Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Nagyinak!';

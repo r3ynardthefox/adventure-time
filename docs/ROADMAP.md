@@ -1,4 +1,4 @@
-# Betűkert – plan and roadmap
+# Kalandra fel! – plan and roadmap
 
 ## Constraints
 - **Target device:** iPhone 13 mini, in Safari or added to the home screen. Portrait, touch.
@@ -17,7 +17,7 @@
 |---|---|---|
 | Engine | Plain JS and Canvas 2D, no build step | GitHub Pages hosting, instant load, nothing to install |
 | Resolution | GBA-sized view whose width matches the phone exactly at a whole-number scale (iPhone 13 mini: 225×225 at 5×), so the screen fills the full width edge to edge | Handheld-RPG look; pixels stay sharp |
-| Art style | GBA-era RPG conventions in 3/4 view (ground seen from above, everything standing on it seen from the side, depth-sorted so you can walk behind tree tops): 16×24 characters with big heads, three tree kinds (oak, pine, birch), side-view bushes, rocks and fences, 3–4 shade colour ramps, soft ground borders, bumpy tree canopies, framed wooden dialog boxes, text with a drop shadow. Original art only: no assets copied or traced from existing games | Matches the cozy handheld feel while keeping the project free of copyright problems |
+| Art style | GBA-era RPG conventions in 3/4 view (ground seen from above, everything standing on it seen from the side, depth-sorted so you can walk behind tree tops): big-headed characters in three sizes (grown-ups 16×30, the hero 16×24, small children 16×18), three tree kinds (oak, pine, birch), side-view bushes, rocks and fences, 3–4 shade colour ramps, soft ground borders, bumpy tree canopies, framed wooden dialog boxes, text in a smooth rounded font (not pixels) with a soft shadow. Original art only: no assets copied or traced from existing games | Matches the cozy handheld feel while keeping the project free of copyright problems |
 | Controls | Game Boy layout: D-pad, A, B, SELECT, START, plus tapping the screen | What you asked for; the tap support helps the youngest players |
 | Art | Generated in code (`sprites.js`) with one palette | Free, consistent, easy to change |
 | Font | Hand-made bitmap font with á é í ó ö ő ú ü ű | Most free pixel fonts lack ő and ű |
@@ -47,6 +47,9 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
   Farm map, Nagyi, a 10-step tutorial quest that teaches T, sowing / watering / harvesting, the apple tree, sleeping and days, saving, settings, voice, music.
 - **v0.2 – GBA-style art ✅** (240×160 screen, redrawn characters, terrain, house, tree, forest, signpost with a first word to read: KERT)
 - **Bigger village with rooms ✅** (your home, Nagyi's thatched cottage and a barn, all with rooms inside. Walk into a door to go in. You sleep in your own bed. Every piece of furniture and every animal says its name and first letter: *ágy – Á*, *kemence – K*, *tehén – T* ("Múú!"), *tyúk – Ty*)
+- **Characters in three sizes ✅** (Nagyi is a tall grown-up; Öcsi, your little brother, is smaller than you. He plays by the pond, waves, and talks in a higher voice: counting, animal sounds, first letters)
+- **Choose your hero ✅** (boy or girl, and a name typed with the phone's own keyboard. Nagyi and Öcsi then greet the child by name. It can be changed later in the settings without losing the garden)
+- **Smooth text ✅** (all words on screen use a round, easy-to-read font drawn at the phone's full resolution; the pictures stay pixel art)
 - **Washed-out palette ✅** (soft, low-saturation colours across the game, buttons and app icon)
 - **v0.3 – playtesting**
   - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.
