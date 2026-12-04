@@ -629,7 +629,7 @@ export class Game {
       if (this.picker) this.renderPicker();
     }
     if (this.fadeA > 0) {
-      g.fillStyle = `rgba(40,48,56,${this.fadeA})`;
+      g.fillStyle = `rgba(60,66,72,${this.fadeA})`;
       g.fillRect(0, 0, W, H);
     }
     const sc = this.sctx;
@@ -690,7 +690,7 @@ export class Game {
       for (let tx = x0; tx <= x0 + Math.ceil(W / T); tx++) this.drawTile(tx, ty, tx * T - cx, ty * T - cy);
     }
     // soft shadows on the ground under tall objects
-    g.fillStyle = 'rgba(40,48,56,0.25)';
+    g.fillStyle = 'rgba(60,66,72,0.25)';
     for (const o of this.objects) {
       if (o.kind !== 'tree') continue;
       const w = o.img === 'oak' ? 30 : 18;
@@ -784,7 +784,7 @@ export class Game {
 
   shadow(x, y) {
     const g = this.g;
-    g.fillStyle = 'rgba(40,48,56,0.28)';
+    g.fillStyle = 'rgba(60,66,72,0.28)';
     g.fillRect(x + 4, y + 13, 8, 3);
     g.fillRect(x + 3, y + 14, 10, 1);
   }
@@ -884,7 +884,7 @@ export class Game {
 
   renderPicker() {
     const g = this.g, p = this.picker, L = this.pickerLayout();
-    g.fillStyle = 'rgba(40,48,56,0.55)';
+    g.fillStyle = 'rgba(60,66,72,0.55)';
     g.fillRect(0, 0, W, H);
     this.frame(L.px, L.py, L.pw, L.ph, PAL.t);
     const pi = p.prompt?.icons || [];
@@ -910,7 +910,7 @@ export class Game {
   renderTitle() {
     this.renderWorld({ cam: { x: 8, y: 30 }, hidePlayer: true });
     const g = this.g, oy = Math.max(0, Math.round((H - 160) / 2));
-    g.fillStyle = 'rgba(40,48,56,0.35)';
+    g.fillStyle = 'rgba(60,66,72,0.35)';
     g.fillRect(0, 0, W, H);
     const title = 'BETŰKERT';
     const tw = textWidth(title, 3) + 24;
@@ -932,6 +932,6 @@ export class Game {
       this.drawIcon('btnA', x + 3, oy + 136);
       this.textS(st, x + 21, oy + 141);
     }
-    this.textS('v0.4', W - 22, H - 10, PAL.w, PAL.k);
+    this.textS('v0.5', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

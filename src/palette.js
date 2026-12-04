@@ -1,40 +1,40 @@
-// One shared palette (GBA-era style: bright, with 3-4 shade ramps per material
-// and colour values on the 15-bit grid the handhelds used).
+// One shared palette (GBA-era style with 3-4 shade ramps per material),
+// deliberately washed out: soft, low-saturation colours, gentle on the eyes.
 // Every sprite is written with these single-letter keys.
 export const PAL = {
-  k: '#283038', // outline / ink
-  K: '#505868', // soft dark grey
-  w: '#f8f8f0', // white
-  n: '#c8d0d8', // light grey
-  N: '#8890a8', // grey
-  s: '#f8d0a8', // skin
-  S: '#d89878', // skin shade
-  p: '#f8a090', // blush / pink / roof highlight
-  y: '#f8e068', // yellow
-  Y: '#d0a030', // dark yellow
-  o: '#f89838', // orange
-  O: '#c06020', // dark orange
-  r: '#e85040', // red
-  R: '#a83030', // dark red
-  b: '#b07840', // wood
-  B: '#e0b070', // light wood
-  d: '#704830', // dark wood
-  z: '#a06030', // hair
-  Z: '#704020', // hair shade
-  g: '#78c858', // grass
-  G: '#50a040', // grass shade
-  l: '#b0e078', // grass light
-  j: '#287838', // deep green (foliage outline)
-  c: '#98e0f8', // water light
-  C: '#5098e8', // water
-  X: '#3068c0', // water deep
-  v: '#a080d8', // purple
-  V: '#6850b0', // dark purple
-  t: '#f0d8a0', // path light
-  T: '#d8b878', // path
-  u: '#b09058', // path shade
-  m: '#b88050', // soil
-  M: '#8c5a34', // soil dark
-  e: '#7a4c2c', // wet soil
-  E: '#56341e', // wet soil dark
+  k: '#3c4248', // outline / ink
+  K: '#626771', // soft dark grey
+  w: '#f5f5f0', // white
+  n: '#ced2d6', // light grey
+  N: '#989ca8', // grey
+  s: '#e7d2bd', // skin
+  S: '#c7a696', // skin shade
+  p: '#e2b5ac', // blush / pink / roof highlight
+  y: '#dace90', // yellow
+  Y: '#b39a62', // dark yellow
+  o: '#d1a06f', // orange
+  O: '#ac724b', // dark orange
+  r: '#c77a71', // red
+  R: '#9d5353', // dark red
+  b: '#a38363', // wood
+  B: '#cbb292', // light wood
+  d: '#745a4a', // dark wood
+  z: '#977052', // hair
+  Z: '#73523d', // hair shade
+  g: '#8cb57c', // grass
+  G: '#68995f', // grass shade
+  l: '#b4cc97', // grass light
+  j: '#45794f', // deep green (foliage outline)
+  c: '#b2d7e4', // water light
+  C: '#7da1ca', // water
+  X: '#5a7aac', // water deep
+  v: '#ac9bc8', // purple
+  V: '#7e72a2', // dark purple
+  t: '#e0d3b6', // path light
+  T: '#c7b696', // path
+  u: '#a49477', // path shade
+  m: '#a88c73', // soil
+  M: '#896a52', // soil dark
+  e: '#7b5d48', // wet soil
+  E: '#5f4737', // wet soil dark
 };

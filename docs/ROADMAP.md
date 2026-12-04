@@ -46,6 +46,7 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 - **v0.1 – vertical slice ✅ (this version)**
   Farm map, Nagyi, a 10-step tutorial quest that teaches T, sowing / watering / harvesting, the apple tree, sleeping and days, saving, settings, voice, music.
 - **v0.2 – GBA-style art ✅** (240×160 screen, redrawn characters, terrain, house, tree, forest, signpost with a first word to read: KERT)
+- **Washed-out palette ✅** (soft, low-saturation colours across the game, buttons and app icon)
 - **v0.3 – playtesting**
   - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.
   - Check text-to-speech quality on iPhone and list the lines that need a real recorded voice.
