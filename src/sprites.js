@@ -3,6 +3,7 @@
 // Characters are typed pixel by pixel, everything else is drawn with the
 // Grid helpers (shapes + auto-outline). Nothing is loaded from disk.
 import { Grid } from './gfx.js';
+import { buildBuildings } from './buildings.js';
 import { glyph } from './font.js';
 
 // ---------------------------------------------------------------- characters
@@ -289,48 +290,6 @@ function bush(berries = false) {
   return g.outline('k');
 }
 
-function house() {
-  const g = new Grid(64, 48);
-  // chimney
-  g.rect(46, 1, 7, 12, 'N').rect(46, 1, 7, 2, 'n').rect(52, 3, 1, 10, 'K');
-  // roof with offset shingle rows
-  for (let y = 4; y <= 22; y++) {
-    const inset = Math.round((22 - y) * 0.22);
-    for (let x = 1 + inset; x <= 62 - inset; x++) {
-      const row = Math.floor((y - 4) / 3), ry = (y - 4) % 3;
-      let c = 'r';
-      if (ry === 2) c = 'R';
-      else if ((x + row * 3) % 6 === 0) c = 'R';
-      else if (ry === 0) c = 'p';
-      if (y <= 5) c = 'R';
-      g.set(x, y, c);
-    }
-  }
-  // walls: wooden planks
-  g.rect(4, 23, 56, 23, 'B');
-  g.recolor((x, y, c) => (c === 'B' && (y - 23) % 4 === 3 ? 'b' : undefined));
-  g.rect(4, 23, 56, 2, 'd').rect(4, 25, 56, 1, 'b');
-  g.rect(4, 23, 1, 23, 'b').rect(59, 23, 1, 23, 'd');
-  // stone base
-  g.rect(4, 43, 56, 3, 'n');
-  g.recolor((x, y, c) => (c === 'n' && (y === 45 || (x + (y === 44 ? 3 : 0)) % 6 === 0) ? 'N' : undefined));
-  // windows with flower boxes
-  for (const wx of [9, 49]) {
-    g.rect(wx - 1, 28, 12, 10, 'd');
-    g.rect(wx, 29, 10, 8, 'c').rect(wx, 29, 10, 2, 'C');
-    g.rect(wx + 4, 29, 2, 8, 'B').rect(wx, 32, 10, 1, 'B');
-    g.set(wx + 1, 34, 'w').set(wx + 2, 33, 'w').set(wx + 7, 35, 'w');
-    g.rect(wx - 1, 38, 12, 3, 'b').rect(wx - 1, 38, 12, 1, 'B');
-    for (let i = 0; i < 5; i++) g.set(wx + i * 2, 37, i % 2 ? 'y' : 'r').set(wx + i * 2 + 1, 37, 'G');
-  }
-  // door
-  g.rect(34, 29, 12, 17, 'd');
-  g.rect(35, 30, 10, 16, 'b');
-  g.rect(35, 30, 10, 1, 'B').rect(39, 31, 1, 15, 'd').rect(35, 37, 10, 1, 'd');
-  g.set(43, 38, 'y').set(43, 39, 'Y');
-  g.rect(33, 46, 14, 2, 'n').rect(33, 47, 14, 1, 'N');
-  return g.outline('k');
-}
 
 function fenceH() {
   const g = new Grid(16, 16);
@@ -553,6 +512,10 @@ function buildIcons() {
     g.rect(7, 10, 2, 4, 'd');
     g.rect(4, 10, 2, 2, 'c').rect(10, 10, 2, 2, 'c');
   });
+  I.bed = ic((g) => {
+    g.rect(1, 3, 3, 11, 'b').rect(4, 7, 11, 5, 'C').rect(4, 7, 4, 3, 'w').rect(8, 7, 7, 1, 'w');
+    g.rect(4, 12, 11, 2, 'd').rect(14, 9, 1, 5, 'b');
+  });
   I.soil = ic((g) => {
     g.rect(2, 5, 12, 8, 'm');
     g.recolor((x, y, c) => (c === 'm' && y % 3 === 0 ? 'M' : undefined));
@@ -568,11 +531,20 @@ function buildIcons() {
 
 // A white card with a big letter, used as an icon ("letter:T").
 export function letterIcon(letter) {
-  const g = new Grid(16, 16);
-  g.rect(1, 0, 14, 16, 'k').rect(0, 1, 16, 14, 'k').rect(1, 1, 14, 14, 'w');
-  const gl = glyph(letter);
-  const ox = Math.floor((16 - gl.w * 2) / 2);
-  for (const [x, y] of gl.px) g.rect(ox + x * 2, 1 + y * 2, 2, 2, 'R');
+  // Digraphs like "Sz" get a wider card so both letters stay big.
+  const gls = [...letter].map(glyph);
+  const tw = gls.reduce((a, gl) => a + gl.w * 2, 0) + (gls.length - 1) * 2;
+  const ys = gls.flatMap((gl) => gl.px.map((p) => p[1]));
+  const minY = Math.min(0, ...ys), th = (Math.max(6, ...ys) - minY + 1) * 2;
+  const w = Math.max(16, tw + 6), h = Math.max(16, th + 2);
+  const g = new Grid(w, h);
+  g.rect(1, 0, w - 2, h, 'k').rect(0, 1, w, h - 2, 'k').rect(1, 1, w - 2, h - 2, 'w');
+  let ox = Math.floor((w - tw) / 2);
+  const oy = Math.floor((h - th) / 2) - minY * 2;
+  for (const gl of gls) {
+    for (const [x, y] of gl.px) g.rect(ox + x * 2, oy + y * 2, 2, 2, 'R');
+    ox += gl.w * 2 + 2;
+  }
   return g.toCanvas();
 }
 
@@ -629,7 +601,7 @@ export function buildArt() {
       field: mapVals(edges(['g', 'G', 'M']), C),
     },
     trees: { oak: C(treeOak()), pine: C(treePine()), birch: C(treeBirch()) },
-    house: C(house()),
+    ...buildBuildings(),
     icons: {},
   };
   for (const [k, g] of Object.entries(icons)) art.icons[k] = C(g);

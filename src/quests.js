@@ -93,12 +93,12 @@ export const STEPS = [
     after: [
       { text: 'Egy, kettő, három! Köszönöm!', count: { icon: 'apple', n: 3, then: 'Köszönöm!' } },
       { text: 'Lassan esteledik. Ideje aludni!', icons: ['moon', 'house'] },
-      { text: 'Menj a házhoz, és nyomd meg az A gombot az ajtónál.', icons: ['house', 'btnA'] },
+      { text: 'Menj be a házadba, és feküdj le az ágyba!', icons: ['house', 'bed'] },
     ],
   },
   {
     id: 'sleep1',
-    goal: { icons: ['moon', 'house'], text: 'Menj aludni!', voice: 'Menj aludni! Állj a ház ajtaja elé, és nyomd meg az A gombot!' },
+    goal: { icons: ['moon', 'bed'], text: 'Menj aludni!', voice: 'Menj aludni! Menj be a házadba, állj az ágy mellé, és nyomd meg az A gombot!' },
     done: (g, ev) => ev?.type === 'sleep',
     after: [
       { text: 'Jó reggelt! Nézd, kikelt a mag!', icons: ['sun', 'sprout'] },
@@ -112,12 +112,12 @@ export const STEPS = [
     after: [
       { text: 'Ügyes vagy! Holnapra megnő.', icons: ['sprout', 'pumpkin'] },
       { text: 'Addig ültethetsz más magot is, vagy szedhetsz almát.', icons: ['seed', 'apple'] },
-      { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'house'] },
+      { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'bed'] },
     ],
   },
   {
     id: 'sleep2',
-    goal: { icons: ['moon', 'house'], text: 'Menj aludni!', voice: 'Ha végeztél, menj aludni! Állj a ház ajtaja elé, és nyomd meg az A gombot!' },
+    goal: { icons: ['moon', 'bed'], text: 'Menj aludni!', voice: 'Ha végeztél, menj aludni! Menj be a házadba, állj az ágy mellé, és nyomd meg az A gombot!' },
     done: (g, ev) => ev?.type === 'sleep',
     after: [
       { text: 'Jó reggelt! Nézd, megnőtt a tök!', icons: ['sun', 'pumpkin'] },
@@ -153,7 +153,8 @@ export const FREE_CHAT = [
   { text: 'Hozz nekem zöldséget, és megmondom, milyen betűvel kezdődik!', icons: ['carrot', 'letter:R'] },
   { text: 'Ne felejtsd el megöntözni a növényeket!', icons: ['can', 'sprout'] },
   { text: 'Az almafán minden reggel új alma terem.', icons: ['apple', 'sun'] },
-  { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'house'] },
+  { text: 'Gyere be hozzám is! A házamban alszik a cicám.', icons: ['house', 'heart'] },
+  { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'bed'] },
 ];
 
 export const FREE_GOAL = 'Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Nagyinak!';

@@ -1,4 +1,4 @@
-import { TILE as T, MAP_W, MAP_H, SOLID, tileAt, groundOf, PLAYER_START, NAGYI_POS, HOUSE_POS, TREE_APPLES, TREE_KINDS, CHAR_OFFSET, buildObjects } from './world.js';
+import { TILE as T, MAPS, DOORS, groundOf, firstLetter, PLAYER_START, BED_SPOT, NAGYI_POS, TREE_APPLES, TREE_KINDS, CHAR_OFFSET, buildObjects } from './world.js';
 import { buildArt, letterIcon } from './sprites.js';
 import { drawText, textWidth, wrapText } from './font.js';
 import { PAL } from './palette.js';
@@ -20,15 +20,20 @@ const SPEED = 52; // px per second
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
+// Map layout version: bump when the farm map changes so old saves are moved over.
+const MAP_VER = 2;
+// Places on the camera axis: centre a map that is smaller than the view.
+const camAxis = (p, view, size) => (size <= view ? Math.round((size - view) / 2) : Math.round(clamp(p - view / 2, 0, size - view)));
+
 function newState() {
-  const field = {};
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (tileAt(x, y) === 'p') field[`${x},${y}`] = { tilled: false, wet: false, crop: null };
+  const field = {}, farm = MAPS.farm;
+  for (let y = 0; y < farm.h; y++) for (let x = 0; x < farm.w; x++) {
+    if (farm.tile(x, y) === 'p') field[`${x},${y}`] = { tilled: false, wet: false, crop: null };
   }
   return {
-    v: 1, day: 1, step: 0, hearts: 0, treeApples: MAX_APPLES,
+    v: 1, mapVer: MAP_VER, day: 1, step: 0, hearts: 0, treeApples: MAX_APPLES,
     inv: { apple: 0, tok: 0, repa: 0, eper: 0 },
-    field, px: PLAYER_START.x, py: PLAYER_START.y, dir: 'down',
+    field, map: 'farm', px: PLAYER_START.x, py: PLAYER_START.y, dir: 'down',
     sound: true, music: true,
   };
 }
@@ -65,8 +70,21 @@ export class Game {
     this.act = null;
     this.chatIdx = 0;
     this.cam = { x: 0, y: 0 };
-    this.objects = buildObjects();
-    this.appleTree = this.objects.find((o) => o.apples);
+    this.objCache = {};
+    this.appleTree = this.objectsFor('farm').find((o) => o.apples);
+    this.setMap(this.s.map);
+    if (this.blocked(this.s.px, this.s.py)) this.placeAt('farm', PLAYER_START.x, PLAYER_START.y, 'down');
+  }
+
+  objectsFor(id) { return (this.objCache[id] ||= buildObjects(MAPS[id])); }
+  setMap(id) {
+    if (!MAPS[id]) id = 'farm';
+    this.s.map = id;
+    this.M = MAPS[id];
+  }
+  placeAt(id, px, py, dir) {
+    this.setMap(id);
+    Object.assign(this.s, { px, py, dir });
   }
 
   setView(w, h) {
@@ -87,6 +105,12 @@ export class Game {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (!d || d.v !== 1) return false;
       const b = newState();
+      if (d.mapVer !== MAP_VER) {
+        // the first map was one tile smaller on each side: move the garden over, start by the house
+        const moved = {};
+        for (const [k, v] of Object.entries(d.field || {})) { const [x, y] = k.split(',').map(Number); moved[`${x + 1},${y + 1}`] = v; }
+        Object.assign(d, { field: moved, mapVer: MAP_VER, map: 'farm', px: PLAYER_START.x, py: PLAYER_START.y, dir: 'down' });
+      }
       this.s = { ...b, ...d, inv: { ...b.inv, ...d.inv }, field: b.field };
       for (const k in b.field) if (d.field?.[k]) this.s.field[k] = { ...b.field[k], ...d.field[k] };
       return true;
@@ -121,6 +145,7 @@ export class Game {
     this.s = newState();
     this.s.sound = sound;
     this.s.music = music;
+    this.setMap('farm');
     this.save();
     this.showDialog(INTRO);
   }
@@ -321,12 +346,13 @@ export class Game {
   // ------------------------------------------------------------ world logic
   hitbox(px, py) { return { x0: px + 3, y0: py + 10, x1: px + 13, y1: py + 16 }; }
   nagyiBox() { return { x0: NAGYI_POS.x + 2, y0: NAGYI_POS.y + 8, x1: NAGYI_POS.x + 14, y1: NAGYI_POS.y + 16 }; }
+  nagyiHere() { return this.M.id === 'farm'; }
   blocked(px, py) {
     const h = this.hitbox(px, py);
     for (const [x, y] of [[h.x0, h.y0], [h.x1 - 0.01, h.y0], [h.x0, h.y1 - 0.01], [h.x1 - 0.01, h.y1 - 0.01]]) {
-      const ch = tileAt(Math.floor(x / T), Math.floor(y / T));
-      if (ch === null || SOLID.has(ch)) return true;
+      if (this.M.solid(Math.floor(x / T), Math.floor(y / T))) return true;
     }
+    if (!this.nagyiHere()) return false;
     const n = this.nagyiBox();
     return h.x0 < n.x1 && h.x1 > n.x0 && h.y0 < n.y1 && h.y1 > n.y0;
   }
@@ -342,6 +368,12 @@ export class Game {
     const step = SPEED * dt;
     const nx = s.px + dx * step, ny = s.py + dy * step;
     if (!this.blocked(nx, ny)) { s.px = nx; s.py = ny; return; }
+    // Walking into a door goes inside; walking down off the door mat goes out.
+    if (dy < 0) {
+      const t = this.target(), door = DOORS[this.M.tile(t.tx, t.ty)];
+      if (door?.to) { this.enterDoor(door.to); return; }
+    }
+    if (dy > 0 && this.onMat()) { this.leaveRoom(); return; }
     // Corner assist: if we are nearly lined up with a gap, slide into it.
     for (let o = 1; o <= 6; o++) {
       for (const sgn of [1, -1]) {
@@ -362,7 +394,12 @@ export class Game {
     const f = this.feetTile(), [vx, vy] = DIRV[this.s.dir];
     return { tx: f.x + vx, ty: f.y + vy };
   }
+  onMat() {
+    const e = this.M.entry, f = this.feetTile();
+    return !!e && f.x === e.tx && f.y === e.ty;
+  }
   facingNagyi() {
+    if (!this.nagyiHere()) return false;
     const s = this.s, [vx, vy] = DIRV[s.dir];
     const fx = s.px + 8 + vx * 10, fy = s.py + 13 + vy * 10;
     const n = this.nagyiBox();
@@ -373,10 +410,17 @@ export class Game {
   contextAction() {
     if (this.facingNagyi()) return { kind: 'talk', icon: 'speech' };
     const { tx, ty } = this.target();
-    const ch = tileAt(tx, ty);
+    if (!this.M.outdoor) {
+      if (this.onMat() && this.s.dir === 'down') return { kind: 'exit', icon: 'house' };
+      const f = this.M.furnAt(tx, ty);
+      if (!f) return null;
+      if (f.bed) return { kind: 'bed', icon: 'moon' };
+      return { kind: 'furn', icon: 'speech', f };
+    }
+    const ch = this.M.tile(tx, ty);
+    if (DOORS[ch]) return DOORS[ch].to ? { kind: 'enter', icon: 'house', to: DOORS[ch].to } : { kind: 'closed', icon: 'speech', text: DOORS[ch].closed };
     if (ch === 'T') return this.s.treeApples > 0 ? { kind: 'shake', icon: 'apple' } : { kind: 'treeEmpty', icon: null };
     if (ch === 'P' || ch === 'Y' || ch === 'Q') return { kind: 'treeName', icon: 'speech', name: TREE_KINDS[ch].name };
-    if (ch === 'D') return { kind: 'door', icon: 'moon' };
     if (ch === 'S') return { kind: 'sign', icon: 'speech' };
     if (ch === '~') return { kind: 'pond', icon: null, tx, ty };
     if (ch === 'p') {
@@ -409,10 +453,14 @@ export class Game {
         sfx.wrong();
         say('Elfogyott az alma. Holnap újra lesz!');
         break;
-      case 'door':
+      case 'enter': this.enterDoor(a.to); break;
+      case 'exit': this.leaveRoom(); break;
+      case 'closed': sfx.wrong(); say(a.text); break;
+      case 'bed':
         if (this.sleepAllowed()) this.askSleep();
         else this.notSleepy();
         break;
+      case 'furn': this.nameThing(a.f); break;
       case 'till':
         f.tilled = true;
         sfx.till();
@@ -449,13 +497,39 @@ export class Game {
     }
     this.save();
   }
+  // Rooms: every piece of furniture says its name and its first letter.
+  nameThing(f) {
+    const L = firstLetter(f.name);
+    sfx.pop();
+    const x = (f.tx + f.w / 2) * T - 8, y = f.wall ? f.oy - 4 : (f.ty + f.h) * T - 30;
+    this.pop(`letter:${L}`, x, y);
+    say(`${f.cat ? 'Miau! ' : ''}Ez egy ${f.name}. ${L} betűvel kezdődik.`);
+  }
+  async warp(id, tx, ty, dir) {
+    this.busy++;
+    sfx.select();
+    await this.fadeTo(1, 0.2);
+    this.placeAt(id, tx * T, ty * T, dir);
+    this.walkT = 0;
+    this.save();
+    await this.fadeTo(0, 0.25);
+    this.busy--;
+  }
+  enterDoor(id) {
+    const e = MAPS[id].entry;
+    this.warp(id, e.tx, e.ty, 'up');
+  }
+  leaveRoom() {
+    const x = this.M.exitTo;
+    this.warp(x.map, x.tx, x.ty, 'down');
+  }
   sleepAllowed() {
     const st = this.curStep();
     return !st || SLEEP_STEPS.has(st.id);
   }
   askSleep() {
     this.showPicker({
-      prompt: { icons: ['moon', 'house'], voice: 'Elmész aludni?' },
+      prompt: { icons: ['moon', 'bed'], voice: 'Elmész aludni?' },
       options: [
         { value: true, icon: 'moon', word: 'Igen, megyek aludni.' },
         { value: false, icon: 'cross', word: 'Még nem.' },
@@ -476,8 +550,7 @@ export class Game {
     sfx.sleep();
     await this.fadeTo(1, 1.0);
     this.night();
-    const home = { x: PLAYER_START.x, y: PLAYER_START.y };
-    this.s.px = home.x; this.s.py = home.y; this.s.dir = 'down';
+    this.placeAt('home', BED_SPOT.x, BED_SPOT.y, 'down');
     this.save();
     await this.wait(0.7);
     await this.fadeTo(0, 0.9);
@@ -637,14 +710,20 @@ export class Game {
     sc.drawImage(this.buf, 0, 0, this.screen.width, this.screen.height);
   }
 
-  drawTile(tx, ty, x, y) {
-    const ch = tileAt(tx, ty);
+  drawTile(M, tx, ty, x, y) {
+    const ch = M.tile(tx, ty);
     if (ch === null) return;
     const A = this.art.tiles, E = this.art.edges, g = this.g;
+    if (!M.outdoor) {
+      const R = this.art.room[M.style];
+      g.drawImage(ch === 'W' ? (ty === 0 ? R.wallTop : R.wallLow) : ch === 'X' ? R.mat : R.floor, x, y);
+      return;
+    }
+    const tileAt = M.tile;
     const anim = Math.floor(this.t * 1.5) % 2;
     if (ch === 'B') {
       // the bottom edge is a hedge in front of the farm; elsewhere dark forest floor
-      if (ty === MAP_H - 1) { g.drawImage(A.grass, x, y); g.drawImage(A.bush, x, y); }
+      if (ty === M.h - 1) { g.drawImage(A.grass, x, y); g.drawImage(A.bush, x, y); }
       else g.drawImage(A.forestFloor, x, y);
       return;
     }
@@ -683,22 +762,42 @@ export class Game {
 
   renderWorld(opts = {}) {
     const g = this.g, s = this.s;
-    const cx = opts.cam ? opts.cam.x : Math.round(clamp(s.px + 8 - W / 2, 0, MAP_W * T - W));
-    const cy = opts.cam ? opts.cam.y : Math.round(clamp(s.py + 8 - H / 2 + 8, 0, MAP_H * T - H));
+    const M = opts.map ? MAPS[opts.map] : this.M;
+    const cx = opts.cam ? opts.cam.x : camAxis(s.px + 8, W, M.w * T);
+    const cy = opts.cam ? opts.cam.y : camAxis(s.py + 16, H, M.h * T);
     this.cam = { x: cx, y: cy };
     const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T);
     for (let ty = y0; ty <= y0 + Math.ceil(H / T); ty++) {
-      for (let tx = x0; tx <= x0 + Math.ceil(W / T); tx++) this.drawTile(tx, ty, tx * T - cx, ty * T - cy);
+      for (let tx = x0; tx <= x0 + Math.ceil(W / T); tx++) this.drawTile(M, tx, ty, tx * T - cx, ty * T - cy);
     }
     // soft shadows on the ground under tall objects
     g.fillStyle = 'rgba(60,66,72,0.25)';
-    for (const o of this.objects) {
-      if (o.kind !== 'tree') continue;
-      const w = o.img === 'oak' ? 30 : 18;
-      g.fillRect(o.cx - w / 2 - cx, o.base - 4 - cy, w, 3);
-      g.fillRect(o.cx - w / 2 + 3 - cx, o.base - 1 - cy, w - 6, 1);
+    for (const o of this.objectsFor(M.id)) {
+      if (o.kind === 'tree') {
+        const w = o.img === 'oak' ? 30 : 18;
+        g.fillRect(o.cx - w / 2 - cx, o.base - 4 - cy, w, 3);
+        g.fillRect(o.cx - w / 2 + 3 - cx, o.base - 1 - cy, w - 6, 1);
+      } else if (o.kind === 'building') {
+        g.fillRect(o.b.tx * T + 4 - cx, o.base - 2 - cy, o.b.w * T - 8, 2);
+      } else {
+        g.fillRect(o.f.tx * T + 2 - cx, o.base - 2 - cy, o.f.w * T - 4, 2);
+      }
     }
-    g.fillRect(HOUSE_POS.x - cx + 4, HOUSE_POS.y - cy + 46, 58, 2);
+    if (!M.outdoor) {
+      // rugs on the floor, pictures and windows on the wall
+      for (const f of M.furniture) {
+        if (!f.flat && !f.wall) continue;
+        const img = this.art.furn[f.img];
+        const x = f.tx * T + Math.round((f.w * T - img.width) / 2) - cx;
+        g.drawImage(img, x, (f.wall ? f.oy : f.ty * T + Math.round((f.h * T - img.height) / 2)) - cy);
+      }
+      // a blinking arrow under the door mat shows the way out
+      if (Math.floor(this.t * 2) % 2 === 0) {
+        const ax = M.entry.tx * T + 8 - cx, ay = (M.entry.ty + 1) * T + 2 - cy;
+        g.fillStyle = PAL.w;
+        for (let i = 0; i < 4; i++) g.fillRect(ax - 4 + i, ay + i, 8 - i * 2, 1);
+      }
+    }
 
     // highlight the tile the A button will act on
     const a = this.act;
@@ -708,8 +807,8 @@ export class Game {
       for (const [ox, oy, w, h] of [[0, 0, 4, 1], [0, 0, 1, 4], [12, 0, 4, 1], [15, 0, 1, 4], [0, 15, 4, 1], [0, 12, 1, 4], [12, 15, 4, 1], [15, 12, 1, 4]]) g.fillRect(x + ox, y + oy, w, h);
     }
 
-    const ents = this.visibleObjects(cx, cy);
-    if (!opts.hidePlayer) ents.push(
+    const ents = this.visibleObjects(M, cx, cy);
+    if (!opts.hidePlayer && M.id === 'farm') ents.push(
       { y: NAGYI_POS.y + 16, draw: () => {
         const x = NAGYI_POS.x - cx, y = NAGYI_POS.y - cy;
         this.shadow(x, y);
@@ -755,13 +854,15 @@ export class Game {
     }
   }
   // Tall objects in view, as depth-sortable draw calls (sorted by base line).
-  visibleObjects(cx, cy) {
+  visibleObjects(M, cx, cy) {
     const g = this.g, out = [];
-    for (const o of this.objects) {
-      if (o.kind === 'house') {
-        const x = HOUSE_POS.x - cx, y = HOUSE_POS.y - cy;
-        if (x > W || x < -64 || y > H || y < -48) continue;
-        out.push({ y: o.base, draw: () => g.drawImage(this.art.house, x, y) });
+    for (const o of this.objectsFor(M.id)) {
+      if (o.kind === 'building' || o.kind === 'furn') {
+        const d = o.b || o.f;
+        const img = o.b ? this.art.buildings[d.img] : this.art.furn[d.img];
+        const x = d.tx * T + Math.round((d.w * T - img.width) / 2) - cx, y = o.base - img.height - cy;
+        if (x > W || x < -img.width || y > H || y < -img.height) continue;
+        out.push({ y: o.base, draw: () => g.drawImage(img, x, y) });
         continue;
       }
       const img = this.art.trees[o.img];
@@ -909,7 +1010,7 @@ export class Game {
   }
 
   renderTitle() {
-    this.renderWorld({ cam: { x: 8, y: 30 }, hidePlayer: true });
+    this.renderWorld({ cam: { x: 8, y: 30 }, hidePlayer: true, map: 'farm' });
     const g = this.g, oy = Math.max(0, Math.round((H - 160) / 2));
     g.fillStyle = 'rgba(60,66,72,0.35)';
     g.fillRect(0, 0, W, H);
@@ -933,6 +1034,6 @@ export class Game {
       this.drawIcon('btnA', x + 3, oy + 136);
       this.textS(st, x + 21, oy + 141);
     }
-    this.textS('v0.5', W - 22, H - 10, PAL.w, PAL.k);
+    this.textS('v0.6', W - 22, H - 10, PAL.w, PAL.k);
   }
 }

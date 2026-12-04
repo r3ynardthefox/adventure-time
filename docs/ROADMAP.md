@@ -31,7 +31,7 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 | Subject | Mechanic in the game | Status |
 |---|---|---|
 | Hungarian: hearing the first sound of a word | Seed picker ("which one starts like *tehén*?"), with seed packets marked T t, R r, E e | ✅ v0.1 (T) |
-| Hungarian: linking sound and letter | Nagyi names the letter of every gift ("Répa! R betűvel kezdődik") | ✅ v0.1 |
+| Hungarian: linking sound and letter | Nagyi names the letter of every gift ("Répa! R betűvel kezdődik"); furniture in the rooms names itself and its first letter, digraphs included (*szék – Sz*) | ✅ v0.1, rooms in v0.6 |
 | Hungarian: tracing letters | Trace letters on signs and seed packets with a finger | ⏳ |
 | Hungarian: reading short words | Name signs, market labels, decodable words | ⏳ |
 | Maths: counting up to 20 | Shaking apples (counted aloud), handing them over with a counting animation | ✅ v0.1 |
@@ -46,6 +46,7 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 - **v0.1 – vertical slice ✅ (this version)**
   Farm map, Nagyi, a 10-step tutorial quest that teaches T, sowing / watering / harvesting, the apple tree, sleeping and days, saving, settings, voice, music.
 - **v0.2 – GBA-style art ✅** (240×160 screen, redrawn characters, terrain, house, tree, forest, signpost with a first word to read: KERT)
+- **Bigger village with rooms ✅** (your home, Nagyi's thatched cottage and a barn. Walk into a door to go inside. You sleep in your own bed, and every piece of furniture says its name and first letter: *ágy – Á*, *kemence – K*, *cica – C*)
 - **Washed-out palette ✅** (soft, low-saturation colours across the game, buttons and app icon)
 - **v0.3 – playtesting**
   - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.

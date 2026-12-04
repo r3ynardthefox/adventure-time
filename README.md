@@ -46,8 +46,9 @@ css/style.css         buttons, D-pad, safe areas for the iPhone notch
 src/main.js           startup: screen scaling, input, audio unlock, game loop
 src/game.js           game logic: movement, actions, dialog, picker, rendering
 src/quests.js         ALL quest text and quest steps (content as data)
-src/world.js          the map (one character per tile)
-src/sprites.js        all pixel art (typed by hand or drawn with shapes)
+src/world.js          the maps (farm and rooms, one character per tile), doors, furniture
+src/sprites.js        pixel art: characters, ground, trees, icons
+src/buildings.js      pixel art: houses, barn, room walls and floors, furniture
 src/gfx.js            mini pixel-art toolkit (shapes, auto-outline)
 src/font.js           bitmap font with full Hungarian accents
 src/audio.js          sound effects and an original pentatonic tune (Web Audio)
