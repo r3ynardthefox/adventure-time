@@ -6,10 +6,9 @@ import { drawLogo, logoSize } from './logo.js';
 import { PAL } from './palette.js';
 import { input } from './input.js';
 import { sfx, audioSettings, setSound, setMusic, startMusic } from './audio.js';
-import { say, stopSpeech } from './speech.js';
 import {
   STEPS, CROPS, GIFTS, INTRO, FREE_CHAT, OCSI_CHAT, FREE_GOAL, SLEEP_STEPS, NO_NAME,
-  numberWord, numberAttr, ordinal, cap, withArticle, firstLetter, letterLine,
+  numberWord, numberAttr, ordinal, cap, firstLetter, letterLine,
 } from './quests.js';
 
 // The view size in game pixels. It adapts to the phone so the screen fills
@@ -155,7 +154,7 @@ export class Game {
     const s = this.s, st = this.curStep();
     if (!this.hasSave || (s.step === 0 && s.day === 1)) { this.showDialog(INTRO); return; }
     const lines = [{ text: `Szia, {name}! Folytassuk! ${cap(ordinal(s.day))} nap van.`, icons: ['sun', 'heart'] }];
-    if (st) lines.push({ text: st.goal.text, voice: st.goal.voice, icons: st.goal.icons });
+    if (st) lines.push({ text: st.goal.text, icons: st.goal.icons });
     this.showDialog(lines);
   }
 
@@ -209,17 +208,19 @@ export class Game {
     if (st && st.done(this, null)) this.emit(null);
   }
 
+  // SELECT or a tap on the goal box: show the current goal in words.
   remindGoal() {
     const st = this.curStep();
     this.questFlash = 1.2;
-    say(st ? st.goal.voice : FREE_GOAL);
+    sfx.select();
+    this.showDialog([st ? { text: st.goal.text, icons: st.goal.icons } : FREE_GOAL], null, 0);
   }
 
   // ------------------------------------------------------------ dialog
   showDialog(lines, onDone = null, delay = 0.25) {
     const name = this.s.name || NO_NAME;
     const fill = (t) => t && t.replace(/\{name\}/g, name);
-    lines = lines.map((l) => (typeof l === 'string' ? { text: l } : l)).map((l) => ({ ...l, text: fill(l.text), voice: fill(l.voice) }));
+    lines = lines.map((l) => (typeof l === 'string' ? { text: l } : l)).map((l) => ({ ...l, text: fill(l.text) }));
     this.dialog = { lines, i: 0, onDone, delay };
     if (delay <= 0) this.startLine();
   }
@@ -229,15 +230,6 @@ export class Game {
     d.textX = line.portrait ? 34 : 12;
     d.wrapped = wrapText(line.text, W - 14 - d.textX);
     if (line.fanfare) sfx.fanfare();
-    if (!line.count) say(line.voice || line.text, { pitch: line.pitch });
-    else stopSpeech();
-  }
-  sayLine(line) {
-    if (line.count) {
-      const words = [];
-      for (let i = 1; i <= line.count.n; i++) words.push(numberWord(i));
-      say(cap(words.join(', ')) + '! ' + (line.count.then || ''), { pitch: line.pitch });
-    } else say(line.voice || line.text, { pitch: line.pitch });
   }
   updateDialog(dt) {
     const d = this.dialog;
@@ -253,18 +245,10 @@ export class Game {
       while (d.revealed < line.count.n && d.ct >= (d.revealed + 1) * 0.8) {
         d.revealed++;
         sfx.pop();
-        say(cap(numberWord(d.revealed)), { queue: true, pitch: line.pitch });
-        if (d.revealed === line.count.n && line.count.then) say(line.count.then, { queue: true, pitch: line.pitch });
       }
     }
     const countDone = !line.count || d.revealed >= line.count.n;
-    let adv = input.pressed.a, repeat = input.pressed.b;
-    for (const t of input.taps) {
-      if (t.x >= W - 30 && t.y >= H - 76 && t.y < H - 48) repeat = true;
-      else adv = true;
-    }
-    if (repeat) this.sayLine(line);
-    if (adv) {
+    if (input.pressed.a || input.taps.length) {
       if (d.shown < line.text.length) d.shown = line.text.length;
       else if (countDone) {
         sfx.select();
@@ -281,19 +265,19 @@ export class Game {
   // A row of big picture cards. Tap/arrows to choose, A to confirm.
   showPicker(p) {
     this.picker = { sel: 0, cancel: true, ...p };
-    if (p.prompt?.voice) say(p.prompt.voice);
   }
+  // Cards without a letter (menus, yes/no) also show the chosen card's word below them.
   pickerLayout() {
     const p = this.picker, n = p.options.length;
-    const cw = n >= 4 ? 34 : 40, ch = 52, gap = 4;
-    const pw = n * cw + (n - 1) * gap + 16, ph = ch + 42, px = Math.round((W - pw) / 2), py = Math.round((H - ph) / 2);
-    const cards = p.options.map((o, i) => ({ x: px + 8 + i * (cw + gap), y: py + 32, w: cw, h: ch }));
-    return { px, py, pw, ph, cards };
+    const cw = n >= 4 ? 34 : 40, ch = 52, gap = 4, rowW = n * cw + (n - 1) * gap;
+    const words = p.options.some((o) => o.word && !o.letter);
+    const wordW = words ? Math.max(...p.options.map((o) => textWidth(o.word || ''))) : 0;
+    const pw = Math.min(W - 8, Math.max(rowW + 16, wordW + 20)), ph = ch + 42 + (words ? 14 : 0);
+    const px = Math.round((W - pw) / 2), py = Math.round((H - ph) / 2), x0 = px + Math.round((pw - rowW) / 2);
+    const cards = p.options.map((o, i) => ({ x: x0 + i * (cw + gap), y: py + 32, w: cw, h: ch }));
+    return { px, py, pw, ph, cards, words };
   }
-  pickerHighlight() {
-    sfx.select();
-    say(this.picker.options[this.picker.sel].word);
-  }
+  pickerHighlight() { sfx.select(); }
   pickerConfirm() {
     const p = this.picker, o = p.options[p.sel];
     sfx.confirm();
@@ -305,17 +289,16 @@ export class Game {
     if (input.pressed.left) { p.sel = (p.sel + n - 1) % n; this.pickerHighlight(); }
     if (input.pressed.right) { p.sel = (p.sel + 1) % n; this.pickerHighlight(); }
     if (input.pressed.a) { this.pickerConfirm(); return; }
-    if ((input.pressed.b || input.pressed.start) && p.cancel) { this.picker = null; sfx.select(); stopSpeech(); return; }
+    if ((input.pressed.b || input.pressed.start) && p.cancel) { this.picker = null; sfx.select(); return; }
     const L = this.pickerLayout();
     for (const t of input.taps) {
       const i = L.cards.findIndex((c) => t.x >= c.x && t.x < c.x + c.w && t.y >= c.y && t.y < c.y + c.h);
       if (i >= 0) {
-        if (i === p.sel) { this.pickerConfirm(); return; }
         p.sel = i;
-        this.pickerHighlight();
+        this.pickerConfirm();
+        return;
       } else if (p.cancel && (t.x < L.px || t.x > L.px + L.pw || t.y < L.py || t.y > L.py + L.ph)) {
         this.picker = null;
-        stopSpeech();
         return;
       }
     }
@@ -329,19 +312,23 @@ export class Game {
       .sort(() => Math.random() - 0.5);
     this.showPicker({
       prompt: need
-        ? { icons: ['cow', 'seed'], voice: 'Melyik mag kezdődik úgy, mint a tehén?' }
-        : { icons: ['seed'], voice: 'Melyik magot ülteted el?' },
+        ? { icons: ['cow', 'seed'] }
+        : { icons: ['seed'] },
       options,
       onPick: (v) => {
         const c = CROPS[v];
         if (need && c.letter !== need) {
+          // Show why (its letter is not the T of tehén), then choose again.
           sfx.wrong();
-          say(`Ez ${withArticle(c.word)}. ${cap(c.word)}, tehén: nem ugyanúgy kezdődnek. Próbáld újra!`);
+          this.picker = null;
+          this.showDialog([{
+            text: `${cap(c.word)}: ${c.letter} betű. Tehén: T betű. Próbáld újra!`,
+            icons: [c.icon, `letter:${c.letter}`, 'cross', 'cow', 'letter:T'],
+          }], () => this.openSeedPicker(f), 0);
           return false;
         }
         f.crop = { type: v, stage: 0 };
         sfx.plant();
-        say(cap(c.word) + '!');
         this.save();
         this.emit({ type: 'plant', crop: v });
         return true;
@@ -359,18 +346,15 @@ export class Game {
       { value: 'close', icon: 'check', word: 'Vissza a játékhoz' },
     ];
     this.showPicker({
-      prompt: { icons: ['speaker', 'note'], voice: 'Beállítások' },
+      prompt: { icons: ['speaker', 'note'] },
       options: opts(),
       onPick: (v) => {
         if (v === 'sound') {
-          if (s.sound) say('Hang kikapcsolva');
           s.sound = !s.sound;
           setSound(s.sound);
-          if (s.sound) say('Hang bekapcsolva');
         } else if (v === 'music') {
           s.music = !s.music;
           setMusic(s.music);
-          say(s.music ? 'Zene bekapcsolva' : 'Zene kikapcsolva');
         } else if (v === 'hero') {
           // Change boy/girl or the name; the garden stays as it is.
           this.openCreate(
@@ -380,7 +364,7 @@ export class Game {
           return true;
         } else if (v === 'restart') {
           this.showPicker({
-            prompt: { icons: ['restart', 'cross'], voice: 'Biztosan elölről kezded? Minden elveszik.' },
+            prompt: { icons: ['restart', 'cross'] },
             options: [
               { value: false, icon: 'cross', word: 'Nem, mégsem.' },
               { value: true, icon: 'check', word: 'Igen, elölről kezdem.' },
@@ -494,12 +478,11 @@ export class Game {
         sfx.shake();
         sfx.pop();
         this.pop('apple', this.appleTree.cx - 8, this.appleTree.base - 40);
-        say(cap(numberWord(s.inv.apple)) + '!');
         this.emit({ type: 'shake' });
         break;
       case 'treeEmpty':
         sfx.wrong();
-        say('Elfogyott az alma. Holnap újra lesz!');
+        this.showDialog([{ text: 'Elfogyott az alma. Holnap újra lesz!', icons: ['apple', 'cross', 'sun'] }], null, 0);
         break;
       case 'door': this.goThrough(a.to); break;
       case 'bed':
@@ -515,8 +498,8 @@ export class Game {
         break;
       case 'plant': this.openSeedPicker(f); break;
       case 'sign':
-        // A first reading moment: a real word on a sign, read aloud.
-        this.showDialog([{ text: 'KERT', voice: 'A táblán ez áll: kert. K, e, r, t: kert.', icons: ['letter:K', 'letter:E', 'letter:R', 'letter:T'] }], null, 0);
+        // A first reading moment: a real word on a sign, letter by letter.
+        this.showDialog([{ text: 'A táblán ez áll: KERT.', icons: ['letter:K', 'letter:E', 'letter:R', 'letter:T'] }], null, 0);
         break;
       case 'water':
         f.wet = true;
@@ -524,15 +507,14 @@ export class Game {
         this.burst(wx + 8, wy + 4, PAL.c, 10);
         this.emit({ type: 'water', crop: f.crop?.type });
         break;
-      case 'wet': say('Ezt már megöntözted.'); break;
-      case 'treeName': say(`Ez egy ${a.name}.`); break;
+      case 'wet': sfx.select(); this.pop('check', wx, wy - 4); break;
+      case 'treeName': this.showDialog([{ text: `Ez egy ${a.name}.`, icons: [`letter:${firstLetter(a.name)}`] }], null, 0); break;
       case 'harvest': {
         const type = f.crop.type;
         f.crop = null;
         s.inv[type]++;
         sfx.harvest();
         this.pop(CROPS[type].icon, wx, wy);
-        say(cap(CROPS[type].word) + '!');
         this.emit({ type: 'harvest', crop: type });
         break;
       }
@@ -543,13 +525,13 @@ export class Game {
     }
     this.save();
   }
-  // Rooms: every piece of furniture (and every animal) says its name and its first letter.
+  // Rooms: every piece of furniture (and every animal) shows its name and its first letter.
   nameThing(f) {
     const L = firstLetter(f.name);
     sfx.pop();
     const x = (f.tx + f.w / 2) * T - 8, y = f.wall ? f.oy - 4 : (f.ty + f.h) * T - 30;
     this.pop(`letter:${L}`, x, y);
-    say(`${f.sound ? f.sound + ' ' : ''}Ez egy ${f.name}. ${letterLine(L)}`);
+    this.showDialog([{ text: `${f.sound ? f.sound + ' ' : ''}Ez egy ${f.name}. ${letterLine(L)}`, icons: [`letter:${L}`] }], null, 0);
   }
   // Go through a door into map `to`, arriving beside the door that leads back.
   async goThrough(to) {
@@ -568,7 +550,7 @@ export class Game {
   }
   askSleep() {
     this.showPicker({
-      prompt: { icons: ['moon', 'bed'], voice: 'Elmész aludni?' },
+      prompt: { icons: ['moon', 'bed'] },
       options: [
         { value: true, icon: 'moon', word: 'Igen, megyek aludni.' },
         { value: false, icon: 'cross', word: 'Még nem.' },
@@ -580,12 +562,11 @@ export class Game {
     const st = this.curStep();
     this.showDialog([
       { text: 'Még nem vagy álmos! Előbb ezt csináld:', icons: ['moon', 'cross'] },
-      { text: st.goal.text, voice: st.goal.voice, icons: st.goal.icons },
+      { text: st.goal.text, icons: st.goal.icons },
     ]);
   }
   async goSleep() {
     this.busy++;
-    stopSpeech();
     sfx.sleep();
     await this.fadeTo(1, 1.0);
     this.night();
@@ -595,7 +576,6 @@ export class Game {
     await this.fadeTo(0, 0.9);
     this.banner = { day: this.s.day, t: 0, dur: 2.2 };
     sfx.confirm();
-    say(`${cap(ordinal(this.s.day))} nap.`);
     await this.wait(1.7);
     this.busy--;
     if (!this.emit({ type: 'sleep' })) {
@@ -613,7 +593,7 @@ export class Game {
   }
   talkOcsi() {
     const line = OCSI_CHAT[this.ocsiIdx++ % OCSI_CHAT.length];
-    this.showDialog([{ portrait: 'ocsi', pitch: 1.5, ...line }], null, 0);
+    this.showDialog([{ portrait: 'ocsi', ...line }], null, 0);
   }
   talkNagyi() {
     if (this.emit({ type: 'talk' })) return;
@@ -626,7 +606,7 @@ export class Game {
           ? { text: `Már van ${numberAttr(n)} almád. Még ${numberWord(3 - n)} kell!`, icons: Array(n).fill('apple').concat(['heart']) }
           : { text: 'Rázd meg a fát, és hozz három almát!', icons: ['apple', 'apple', 'apple'] }];
       } else {
-        lines = [{ text: st.goal.text, voice: st.goal.voice, icons: st.goal.icons }];
+        lines = [{ text: st.goal.text, icons: st.goal.icons }];
       }
     } else {
       lines = [];
@@ -639,7 +619,7 @@ export class Game {
         if (n > 1 && n <= 8) {
           const words = [];
           for (let i = 1; i <= n; i++) words.push(numberWord(i));
-          lines.push({ text: `${cap(words.join(', '))} ${gift.word}! ${tail}`, count: { icon: gift.icon, n, then: `${gift.word}! ${tail}` } });
+          lines.push({ text: `${cap(words.join(', '))} ${gift.word}! ${tail}`, count: { icon: gift.icon, n } });
         } else {
           lines.push({ text: `${cap(gift.word)}! ${tail}`, icons: [gift.icon, `letter:${gift.letter}`, 'heart'] });
         }
@@ -986,7 +966,7 @@ export class Game {
       this.hudBox(rx, icon, str);
       rx -= 2;
     }
-    // current goal as pictures, bottom left (tap or SELECT to hear it)
+    // current goal as pictures, bottom left (tap or SELECT to see it in words)
     const st = this.curStep();
     this.questBox = null;
     if (st && !this.dialog && !this.picker && !this.busy) {
@@ -1038,10 +1018,6 @@ export class Game {
         x += ws[i] + 2;
       }
     }
-    // replay-voice button
-    this.panel(W - 27, by - 24, 22, 20, PAL.c, PAL.d);
-    this.drawIcon('speaker', W - 24, by - 22);
-
     this.frame(3, by, W - 6, 46);
     if (line.portrait) {
       this.panel(9, by + 7, 20, 20, PAL.c, PAL.b);
@@ -1083,6 +1059,8 @@ export class Game {
         this.drawIcon(o.icon, c.x + (c.w - 32) / 2, y + (c.h - 32) / 2, 2);
       }
     });
+    const word = L.words && p.options[p.sel].word;
+    if (word) this.textS(word, L.px + Math.round((L.pw - textWidth(word)) / 2), L.py + L.ph - 17, PAL.k, PAL.w);
   }
 
   renderTitle() {

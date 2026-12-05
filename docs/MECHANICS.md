@@ -11,7 +11,7 @@ Hungarian strings are quoted with an English gloss. "The child" means the player
 - The child walks around a small farm and presses **A** on whatever is in front of them. The action depends on the tile; there are no tools to choose.
 - **Garden loop:** till a plot → plant (choose 1 of 3 seeds) → water → sleep. A watered crop grows one stage per night. After 2 watered nights it is ripe and gives 1 item when harvested.
 - **Apple tree:** up to 5 apples a day, one per press.
-- **Giving:** the child gives the harvest and apples to Nagyi (Grandma). She names each item's first letter, counts the items aloud (when there are 2–8 of one kind) and adds hearts.
+- **Giving:** the child gives the harvest and apples to Nagyi (Grandma). She names each item's first letter, counts the items with an animation (when there are 2–8 of one kind) and adds hearts.
 - **Tutorial:** a 10-step quest chain teaches the letter T with a pumpkin ("tök") and a cow ("tehén"). It ends on day 3 (or can get stuck; see "Known quirks").
 - **After the tutorial:** open free play with no goals. The same loop repeats.
 - **Nothing costs anything and nothing can be lost.** Hearts are a score with no use.
@@ -38,10 +38,10 @@ Tapping the game screen is also recorded (in game pixels).
 |---|---|
 | Title | A, START or any tap starts the game |
 | Character creation | See section 13 |
-| Picker open | Left/right cycle cards (wraps) and speak the word. A confirms. B or START cancels (if cancellable). Tap a card to select and hear it; tap it again to confirm. Tap outside to cancel. Up/down do nothing |
-| Dialog open | A shows the whole line, or goes to the next line. B replays the voice. Tap on the speaker button replays; a tap anywhere else counts as A |
+| Picker open | Left/right cycle cards (wraps) with a click. A confirms. B or START cancels (if cancellable). A tap on a card chooses it at once. Tap outside to cancel. Up/down do nothing |
+| Dialog open | A or a tap anywhere shows the whole line, or goes to the next line. B does nothing |
 | Busy (fades, sleep) | All input ignored |
-| Walking (play) | D-pad moves. A does the current action. START opens settings. SELECT, or a tap on the bottom-left quest box area, repeats the goal |
+| Walking (play) | D-pad moves. A does the current action. START opens settings. SELECT, or a tap on the bottom-left quest box area, shows the goal again in a dialog |
 
 - **B does nothing while walking.**
 - **There is no tap-to-move or tap-to-act.** Taps on the world do nothing.
@@ -76,8 +76,8 @@ The view fills the phone width at a whole-number scale: 220–320 game px wide, 
 | Buildings | `H` | No | None |
 | Doors | `D` home, `N` Nagyi, `R` barn (2 tiles) | No (walk into them to go through) | Enter |
 | Apple tree | `T` at (10,5) | No (trunk only) | Shake (section 6) |
-| Other trees | `P` pine, `Y` birch, `Q` oak | No | Says its name: "Ez egy fenyőfa / nyírfa / tölgyfa." ("This is a pine / birch / oak.") |
-| Signpost | `S` at (7,11) | No | Reads "KERT" (section 9) |
+| Other trees | `P` pine, `Y` birch, `Q` oak | No | Shows its name and first-letter card in a dialog: "Ez egy fenyőfa / nyírfa / tölgyfa." ("This is a pine / birch / oak.") |
+| Signpost | `S` at (7,11) | No | Shows "KERT" (section 9) |
 | Pond | `~` | No | Splash sound and particles only. Not a water source |
 | Fence, bush, rock | `F` `u` `o` | No | None |
 
@@ -94,7 +94,7 @@ The view fills the phone width at a whole-number scale: 220–320 game px wide, 
 
 ### Room furniture
 
-Every piece with a name says its name and first letter when you press A (see `nameThing`, section 9). Unnamed pieces (rugs, barn stalls) do nothing.
+Every piece with a name shows its name and first letter in a short dialog when you press A (see `nameThing`, section 9). Unnamed pieces (rugs, barn stalls) do nothing.
 
 | Room | Named pieces (gloss) |
 |---|---|
@@ -112,7 +112,7 @@ Every piece with a name says its name and first letter when you press A (see `na
 |---|---|---|---|---|
 | Hero (boy or girl) | Player | 16×24 | Walks in 4 directions at 52 px/s (about 3 tiles/s). No running | The player |
 | Nagyi (Grandma) | Farm, tile (6,12), west of the field near the signpost | 16×30 | Stands still, slow breathing bob | Quest giver, gift receiver, free chat |
-| Öcsi (little brother) | Farm, tile (18,16), by the pond | 16×18 | Stands still, waves twice every 3 s, high voice (pitch 1.5) | Chat only, 6 rotating lines. No gameplay effect |
+| Öcsi (little brother) | Farm, tile (18,16), by the pond | 16×18 | Stands still, waves twice every 3 s | Chat only, 6 rotating lines. No gameplay effect |
 | Animals and the cat | Barn and Nagyi's cottage | Various | Idle animation (blink, peck) | Named furniture: sound + name + first letter |
 
 - NPCs exist only on the farm. They never move and have no schedules.
@@ -135,13 +135,13 @@ Every frame, `contextAction()` decides what A would do, in this priority order. 
 | 1 | Facing an NPC | speech | Talk (Nagyi or Öcsi) |
 | 2 | Door tile | house | Go through |
 | 3 | The home bed | moon | Ask to sleep, or "not sleepy yet" during the tutorial |
-| 4 | Named furniture | speech | Say its name and first letter |
+| 4 | Named furniture | speech | Show its name and first letter |
 | 5 | Apple tree with apples | apple | Shake (1 apple) |
-| 5b | Apple tree, empty | none | Gentle "wrong" sound + "Elfogyott az alma. Holnap újra lesz!" ("The apples are gone. There'll be more tomorrow!") |
-| 6 | Other tree | speech | Say its name |
-| 7 | Signpost | speech | Read "KERT" |
+| 5b | Apple tree, empty | none | Gentle "wrong" sound + a dialog: "Elfogyott az alma. Holnap újra lesz!" ("The apples are gone. There'll be more tomorrow!") |
+| 6 | Other tree | speech | Show its name and first letter |
+| 7 | Signpost | speech | Show "KERT" |
 | 8 | Pond | none | Splash |
-| 9 | Plot | hoe / seed / hand / can / none | Till / plant / harvest / water / "Ezt már megöntözted." ("You already watered this.") |
+| 9 | Plot | hoe / seed / hand / can / none | Till / plant / harvest / water / a small check mark pops up (already watered) |
 | – | Anything else | – | Nothing |
 
 **Every A action saves the game**, including ones that do nothing useful.
@@ -160,7 +160,7 @@ Each plot is `{ tilled, wet, crop: null | {type, stage} }`.
 | Tilled, no crop | Open the seed picker | Empty soil cannot be watered |
 | Crop, stage 2 (ripe) | Harvest | Checked before watering, so ripe crops are never watered |
 | Crop, not wet | Water | Unlimited, free, no watering can item |
-| Crop, already wet | Spoken reminder only | |
+| Crop, already wet | A click and a check mark popping up, nothing else | |
 
 ### Crops
 
@@ -182,22 +182,22 @@ Each plot is `{ tilled, wet, crop: null | {type, stage} }`.
 ### Planting: the seed picker (`openSeedPicker`)
 
 - Always offers all 3 crops, **in random order** each time. Each card shows the crop and its letter ("T t", "R r", "E e").
-- Highlighting a card speaks its word. Confirm with A or a second tap.
+- Arrows move the highlight with a click; A confirms. A tap on a card chooses it at once.
 - **Seeds are unlimited and free.**
-- **During tutorial step `plantT` only**, the prompt is "Melyik mag kezdődik úgy, mint a tehén?" ("Which seed starts like cow?"). A wrong pick plays a gentle sound and says, for example, "Ez a répa. Répa, tehén: nem ugyanúgy kezdődnek. Próbáld újra!" ("This is the carrot. Carrot, cow: they don't start the same. Try again!"). The picker stays open; tries are unlimited and not recorded.
-- At all other times any seed is accepted ("Melyik magot ülteted el?", "Which seed will you plant?").
-- Note: the cards print the letter, so a child who knows T can match by sight rather than by sound.
+- **During tutorial step `plantT` only**, the prompt shows a cow and a seed, and only the pumpkin is accepted. (The question "which seed starts like tehén?" is asked in the closing lines of step `till`, not in the picker.) A wrong pick plays a gentle sound and closes the picker for a short dialog: "Répa: R betű. Tehén: T betű. Próbáld újra!" ("Carrot: letter R. Cow: letter T. Try again!") with the seed, its letter, a cross, the cow and T. Then the picker opens again; tries are unlimited and not recorded.
+- At all other times any seed is accepted (the prompt shows only a seed).
+- Note: the cards print the letter, and nothing is heard, so a child can only match by sight (the T on the card), not by sound.
 
 ### Harvesting
 
-The plot is emptied (stays tilled), the item goes into the inventory (+1), and the word is spoken ("Tök!").
+The plot is emptied (stays tilled), the item goes into the inventory (+1), and its icon pops up.
 
 ---
 
 ## 6. Apple tree
 
 - One apple tree, at farm tile (10,5). It starts each day with **5 apples** (`MAX_APPLES`), drawn on the sprite.
-- Each A press: 1 apple into the inventory, the tree shakes, and the voice says the **new total in the inventory** ("Három!", "Three!"), not how many were picked today. Number words go up to 20; above that the code falls back to digits.
+- Each A press: 1 apple into the inventory, the tree shakes and an apple icon pops up. Nothing is counted aloud; the only number is the inventory count at the top right.
 - When empty: gentle sound + "come back tomorrow".
 - **Refill:** set back to exactly 5 at sleep. Apples do not accumulate on the tree.
 
@@ -227,9 +227,9 @@ The plot is emptied (stays tilled), the item goes into the inventory (+1), and t
 - Only from the bed in your own home.
 - **During the tutorial**, sleep is allowed only in steps `sleep1` and `sleep2`. Otherwise: "Még nem vagy álmos! Előbb ezt csináld:" ("You're not sleepy yet! Do this first:") + the current goal.
 - **In free play**, sleep is always allowed and always voluntary.
-- A picker asks "Elmész aludni?" ("Going to sleep?"): "Igen, megyek aludni." (Yes) / "Még nem." (Not yet).
+- A picker with moon and bed icons offers two cards: a moon (yes, sleep) and a cross (not yet).
 - **The night (`night()`)**, in this order: watered crops grow one stage; all plots dry; the apple tree refills to 5; `day + 1`.
-- Then: wake beside the bed, save, a "N. nap" ("Day N") banner, the voice says the ordinal ("Második nap.", "Second day."). If no quest step completes: "Jó reggelt! Nézd meg, mi nőtt a kertben!" ("Good morning! Look what grew in the garden!").
+- Then: wake beside the bed, save, a "N. nap" ("Day N") banner. If no quest step completes: "Jó reggelt! Nézd meg, mi nőtt a kertben!" ("Good morning! Look what grew in the garden!").
 - Sleep is the only way crops grow and the tree refills.
 
 ---
@@ -244,8 +244,8 @@ The plot is emptied (stays tilled), the item goes into the inventory (+1), and t
    - Otherwise she repeats the current goal.
 3. **In free play**, she takes **all** gifts at once, in the order apple, tök, répa, eper. For each kind:
    - The count goes to 0 and hearts go up by the count.
-   - **2–8 items:** a counting line. Icons appear one by one every 0.8 s while the number words are spoken: "Egy, kettő, három alma! A betűvel kezdődik. Köszönöm!" ("One, two, three apples! It starts with A. Thank you!").
-   - **1 item, or more than 8:** a plain line, e.g. "Répa! R betűvel kezdődik. Köszönöm!" ("Carrot! It starts with R. Thank you!"). Above 8 nothing is counted aloud.
+   - **2–8 items:** a counting line. Icons appear one by one every 0.8 s with a pop, under the text line with the number words: "Egy, kettő, három alma! A betűvel kezdődik. Köszönöm!" ("One, two, three apples! It starts with A. Thank you!").
+   - **1 item, or more than 8:** a plain line, e.g. "Répa! R betűvel kezdődik. Köszönöm!" ("Carrot! It starts with R. Thank you!"). Above 8 there is no counting animation.
    - If there was nothing to give, she says the next of 6 rotating chat lines (`FREE_CHAT`).
 - The child cannot choose what to give. Nagyi reacts the same way to any amount or mix.
 
@@ -263,14 +263,14 @@ Curriculum subjects follow the table in `docs/ROADMAP.md` (NAT 2020 / kerettante
 
 | Element in the game | What it does | Curriculum subject | Depth today |
 |---|---|---|---|
-| Seed picker in step `plantT` | "Which seed starts like tehén?", with a spoken comparison on a wrong pick | Hungarian: hearing the first sound of a word | One letter (T), one time |
+| Seed picker in step `plantT` | "Which seed starts like tehén?" (asked in Nagyi's lines); a wrong pick gets a gentle sound and a short letter hint (R ≠ T) | Hungarian: hearing the first sound of a word | One letter (T), one time; with no voice, matched by the letter on the card |
 | Tutorial lines `till`, `plantT`, `giveTok` | "Tök and tehén both start with T"; "T, mint tök. T, mint tehén. Megtanultad a T betűt!" ("T as in pumpkin, T as in cow. You've learned the letter T!") | Hungarian: linking sound and letter | T only |
 | Nagyi's gift lines | Names the first letter of every gift (A, T, R, E) | Hungarian: linking sound and letter | Repeats on every gift |
 | Furniture and animals (`nameThing`) | "{sound} Ez egy {name}. {L} betűvel kezdődik." ("This is a {name}. It starts with {L}."), with a letter card popping up | Hungarian: linking sound and letter | Letters A, Á, B, C, Cs, K, L, M, Ó, P, Sz, T, Ty, V. Digraphs handled |
 | Letter cards in picture rows, letters on seed cards | Visual letter shapes | Hungarian: linking sound and letter | Passive |
-| Signpost "KERT" | Says "A táblán ez áll: kert. K, e, r, t: kert." ("The sign says: kert. K, e, r, t: kert.", garden), with K, E, R, T letter cards | Hungarian: reading short words | The only reading moment |
-| Shaking the apple tree | Speaks the running inventory total | Maths: counting up to 20 | Every shake |
-| Counting lines | Icons revealed one by one with number words (apples step, Öcsi, gifts of 2–8) | Maths: counting up to 20 | Up to 8 |
+| Signpost "KERT" | Shows "A táblán ez áll: KERT." ("The sign says: KERT.", garden), with K, E, R, T letter cards | Hungarian: reading short words | The only reading moment |
+| Shaking the apple tree | The inventory count goes up by one (HUD only) | Maths: counting up to 20 | Every shake, nothing counted aloud |
+| Counting lines | Icons revealed one by one, number words in the text (apples step, Öcsi, gifts of 2–8) | Maths: counting up to 20 | Up to 8 |
 | "Még {n} kell" in step `apples` | How many more are needed | Maths: comparing, adding, subtracting | One moment in the tutorial |
 | Day banner and welcome line | Ordinal numbers ("Második nap") | Maths (ordinals; not listed in ROADMAP) | Every morning |
 | Reward chime (so-mi-so-do) and pentatonic music | Background exposure | Music: so-mi and la | Passive, no task |
@@ -281,7 +281,7 @@ Curriculum subjects follow the table in `docs/ROADMAP.md` (NAT 2020 / kerettante
 
 **Not present at all:** letter tracing, reading words beyond KERT, adding/subtracting tasks, money, left/right or above/below, shapes, measuring, rhythm (tá / ti-ti), songs or rhymes, seasons, weather, festivals.
 
-**Known limit:** the text-to-speech engine says letter *names* ("té"), not letter *sounds*. That is why quests compare whole words (tök – tehén).
+**Known limit:** there is no voice, so nothing here can be *heard*: first sounds, letter names and number words reach the child only as text and pictures. (Quests compare whole words, tök – tehén, because the old text-to-speech said letter *names*, "té", not sounds.)
 
 ---
 
@@ -294,7 +294,7 @@ All quest data is in `src/quests.js`; the engine is `emit()` and `autoCheck()` i
 ```js
 {
   id: 'apples',
-  goal: { icons: [...], text: '...', voice: '...' },  // shown in the quest box, spoken on SELECT
+  goal: { icons: [...], text: '...' },  // icons in the quest box; text + icons in a dialog on SELECT
   done: (game, ev) => ...,      // true when the step is complete
   consume: (game) => { ... },   // optional: take items, give hearts
   after: [ ...lines ],          // dialog shown when the step completes
@@ -309,7 +309,7 @@ All quest data is in `src/quests.js`; the engine is `emit()` and `autoCheck()` i
 ### The quest box
 
 - A yellow box at the bottom left with a red "!" and the step's goal icons. Hidden in free play and while a dialog, picker or fade is running.
-- SELECT, or a tap on the quest box while it is shown, speaks the goal voice. In free play there is no box, so only SELECT works, and it speaks "Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Nagyinak!" ("You can garden freely! Plant, water and take the harvest to Nagyi!").
+- SELECT, or a tap on the quest box while it is shown, opens a dialog with the goal text and icons. In free play there is no box, so only SELECT works, and it shows "Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Nagyinak!" ("You can garden freely! Plant, water and take the harvest to Nagyi!") with seed, watering can and Nagyi icons.
 
 ### The tutorial chain
 
@@ -321,45 +321,45 @@ The 10 steps (`meet`, `till`, `plantT`, `water1`, `apples`, `sleep1`, `water2`, 
 
 ### A line
 
-`{ text, voice?, icons?, count?: {icon, n, then}, fanfare?, portrait?, pitch? }`
+`{ text, icons?, count?: {icon, n}, fanfare?, portrait? }`
 
-- `text` is shown; `voice` is spoken (defaults to `text`).
+- `text` is shown.
 - `icons` is the **picture sentence** shown above the box. `letter:X` makes a letter card.
-- `count` makes a counting line (icons appear one at a time, number words spoken, then `then`).
-- `fanfare` plays a fanfare. `portrait` puts a face on the left (`nagyi`, `ocsi`). `pitch` changes the voice pitch.
+- `count` makes a counting line (icons appear one at a time, each with a pop).
+- `fanfare` plays a fanfare. `portrait` puts a face on the left (`nagyi`, `ocsi`).
 - `{name}` is replaced by the child's name, or "kis kertész" ("little gardener") if none was given.
 
 ### Behaviour
 
 - `showDialog(lines, onDone, delay)` opens a dialog after a short delay (0.25 s default; 0.7 s after a quest step; 0 for talking).
-- Text types out at 40 characters a second. The voice starts at once.
-- A or a tap: show the whole line, then go to the next. Counting lines cannot be skipped until counting ends.
-- B or the speaker button replays the voice.
+- Text types out at 40 characters a second. Nothing is spoken.
+- A or a tap anywhere: show the whole line, then go to the next. Counting lines cannot be skipped until counting ends.
+- B does nothing; there is no replay.
 - There is no "skip all". Walking and actions are blocked while a dialog is open.
 
 ### Picker
 
-A dimmed window with prompt icons, a "?" mark and a row of picture cards. The cards show no words (seed cards also show their letter); each card's word is spoken when it is highlighted. Used for seeds, sleep, settings and the restart confirmation. The handler can return `false` to keep the picker open (wrong seed, settings toggles).
+A dimmed window with prompt icons, a "?" mark and a row of picture cards. Seed cards show their letter (T t, R r, E e). Other pickers (sleep, settings, start over) show the highlighted card's word under the cards, e.g. "Igen, elölről kezdem." The prompt is icons only. Used for seeds, sleep, settings and the restart confirmation. The handler can return `false` to keep the picker open (wrong seed, settings toggles).
 
 ### Other feedback
 
 - Pop-up icons float up and fade; particles for tilling, watering and the pond; the tree shakes.
-- The bubble above the player shows the A action (section 4). It speaks nothing.
+- The bubble above the player shows the A action (section 4) as an icon only.
 
 ---
 
-## 12. Menus, saving, audio and speech
+## 12. Menus, saving and audio
 
 ### Settings menu (START)
 
-Spoken prompt: "Beállítások" ("Settings"). Options (spoken when highlighted):
+The prompt shows a speaker and a note icon. The options are picture cards; the words below exist in the code but are not shown:
 
 | Option | Effect |
 |---|---|
-| "Hang: bekapcsolva" / "Hang: kikapcsolva" (sound on / off) | Mutes everything, **narration included** |
+| "Hang: bekapcsolva" / "Hang: kikapcsolva" (sound on / off) | Mutes everything |
 | "Zene: bekapcsolva" / "Zene: kikapcsolva" (music on / off) | Toggles the music |
 | Ki vagy te? (Who are you?) | Opens character creation; garden and progress are kept |
-| Újrakezdés (start over) | Confirmation: "Biztosan elölről kezded? Minden elveszik." ("Are you sure? Everything will be lost.") Keeps sound/music settings; pre-fills the old hero and name |
+| Újrakezdés (start over) | Confirmation picker (restart and cross icons; a cross card for no, a check card for yes). Keeps sound/music settings; pre-fills the old hero and name |
 | Vissza a játékhoz (back to the game) | Closes the menu |
 
 ### Saving
@@ -373,24 +373,21 @@ Spoken prompt: "Beállítások" ("Settings"). Options (spoken when highlighted):
 ### Audio
 
 - All sound is synthesised (Web Audio). Effects: select, confirm, pop, till, plant, water, harvest, success (so-mi-so-do), fanfare, wrong (a gentle falling pair), sleep, shake, splash.
-- **Music:** one original 8-bar pentatonic tune (do-re-mi-so-la), about 17 s, looping. It starts with the game (not on the title) and ducks while the narrator speaks.
+- **Music:** one original 8-bar pentatonic tune (do-re-mi-so-la), about 17 s, looping. It starts with the game (not on the title).
 - **There are no songs, rhymes or lyrics**, although the README mentions "songs".
 
 ### Speech
 
-- Browser text-to-speech, hu-HU (the first Hungarian voice the device offers), rate 0.9, pitch 1.08 (Öcsi 1.5).
-- A new line interrupts the old one; counting uses a queue.
-- The first tap or key says "Kalandra fel!".
-- No warning if the device has no Hungarian voice.
+None. The browser text-to-speech narration (`src/speech.js`) was removed because it sounded robotic. Every line is text and pictures only.
 
 ---
 
 ## 13. Character creation (`src/create.js`)
 
-1. **Hero:** "Ki vagy te? Kisfiú vagy kislány? Koppints a képre!" ("Who are you? Little boy or little girl? Tap the picture!"). Two cards, Fiú (boy) and Lány (girl). Tap once to hear, tap again (or A / START) to choose; left/right switch cards. B goes back where there is somewhere to go back to (the title on a new game, or the game from the settings menu).
+1. **Hero:** the title "Ki vagy te?" ("Who are you?") over two cards, Fiú (boy) and Lány (girl). A tap on a card chooses it; left/right switch cards and A / START choose. B goes back where there is somewhere to go back to (the title on a new game, or the game from the settings menu).
 2. **Name:** a real text field near the top of the screen so the phone keyboard opens ("Hogy hívnak?", "What's your name?"). Buttons "◀ Vissza" (back) and "Kész ✓" (done).
    - Up to 12 characters; extra spaces removed; each word capitalised.
-   - The first "Kész" with an empty name shakes the field and explains; a second press accepts no name, and the game then says "kis kertész" ("little gardener").
+   - The first "Kész" with an empty name shakes the field, plays a gentle sound and changes the empty field's hint to "Név nélkül? Kész ✓" ("No name? Done ✓"); a second press accepts no name, and the game then uses "kis kertész" ("little gardener").
 3. The hero and name are saved. Names are only ever used on their own ("Szia, Peti!"), never with Hungarian endings.
 
 It runs on a new game, after "Start over", and from the settings menu.
@@ -444,7 +441,12 @@ What does **not** exist in the code today:
 ### Learning
 - Only T is taught on purpose. Other letters appear only incidentally.
 - No tracing, no word reading beyond KERT, no arithmetic tasks, no left/right, no shapes or measuring, no rhythm or singing.
-- Text-to-speech says letter names, not sounds.
+- Nothing can be heard: no letter sounds, no spoken words or numbers (see "Voice" below).
+
+### Voice
+- **There is no voice.** The text-to-speech narration was removed, and the mechanics overhaul will decide what replaces it. Nothing is read aloud, so a child who can't read relies only on the picture icons, the A-button bubble and the sound effects.
+- Everything in words (dialog text, Nagyi's instructions, the "which seed starts like tehén?" question, number words, tree and furniture names) reaches only a grown-up or an early reader.
+- The menus show only the highlighted card's word, so a child who can't read goes by the pictures; the wrong-seed hint is text and letter cards.
 
 ### Meta
 - One save slot, no parent/teacher view, no progress tracking, no offline support.
@@ -452,10 +454,8 @@ What does **not** exist in the code today:
 ### Known quirks
 - The tutorial's wake-up lines (closing lines of `sleep1` and `sleep2`) carry Nagyi's portrait although she is not there.
 - Öcsi re-introduces himself after every reload.
-- Shaking the tree counts the inventory total, not today's apples.
 - Barn horseshoe and windows cannot be reached.
 - **Possible dead end in the tutorial:** steps `water2` and `harvest` check for *any* pumpkin, not the sprout from day 1. If the child plants a second pumpkin on day 2 and waters only that one, `sleep2` ripens nothing, and step `harvest` waits for a ripe pumpkin while sleeping is not allowed. The only way out is "Újrakezdés".
-- Turning sound off also silences narration, which pre-readers need.
 - ROADMAP's milestone numbers (v0.3–v1.0 still ahead) do not match the "v0.8" on the title screen; its "Font" row is out of date.
 
 ---
@@ -476,6 +476,7 @@ Neutral questions to decide before planning. None of these have answers yet.
 10. **Animals and the world:** should animals, the pond, bushes and other places become part of the loop (care, produce, foraging)? Which ones first?
 11. **Characters:** should NPCs move, visit other places, or have their own requests and relationships? How many characters can a pre-reader keep track of?
 12. **Free play vs. guidance:** after a quest ends, should the child always have a visible next goal, or is unguided free play wanted?
+13. **Voice:** should a voice come back (recorded, or pre-generated with a neural voice), and for which lines? Lines built while playing (the child's name, counting) would need recorded pieces.
 
 ---
 
@@ -492,14 +493,13 @@ Neutral questions to decide before planning. None of these have answers yet.
 | Farming, seed picker | `src/game.js` | `doAction` (till/water/harvest), `openSeedPicker` |
 | Sleep and night | `src/game.js` | `sleepAllowed`, `askSleep`, `notSleepy`, `goSleep`, `night` |
 | Talking and gifts | `src/game.js` | `talkNagyi`, `talkOcsi` |
-| Dialog and picker | `src/game.js` | `showDialog`, `startLine`, `sayLine`, `updateDialog`, `renderDialog`, `showPicker`, `updatePicker`, `renderPicker` |
+| Dialog and picker | `src/game.js` | `showDialog`, `startLine`, `updateDialog`, `renderDialog`, `showPicker`, `updatePicker`, `renderPicker` |
 | Settings menu | `src/game.js` | `openMenu` |
 | HUD, quest box, banner, title | `src/game.js` | `renderHUD`, `renderBanner`, `renderTitle` |
 | Maps, tiles, furniture, doors, NPC positions, trees | `src/world.js` | `FARM`, `ROOM_ROWS`, `BARN_ROWS`, `HOME_FURN`, `NAGYI_FURN`, `BARN_FURN`, `MAPS`, `arrival`, `START`, `WAKE`, `FIELD_KEYS`, `TREE_KINDS` |
 | Character creation | `src/create.js` | hero cards, name field, `cleanName`, `MAX_NAME` |
 | Input | `src/input.js` | key map, D-pad, taps |
-| Sound effects and music | `src/audio.js` | `sfx`, music scheduler, ducking |
-| Speech | `src/speech.js` | `say`, `stopSpeech`, `unlockSpeech` |
+| Sound effects and music | `src/audio.js` | `sfx`, music scheduler |
 | Screen sizing, game loop | `src/main.js` | view size calculation, `dt` cap |
 | Text rendering | `src/text.js` | smooth font layer |
 | Title logo | `src/logo.js` | `drawLogo` |

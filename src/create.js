@@ -1,17 +1,14 @@
 // "Who are you?" at the start of a new game: pick the boy or the girl, then
 // type a name with the phone's own keyboard (a real text field laid over the
-// game screen). Every step is read aloud, so a child who can't read yet can
-// follow along and a grown-up can help with the name.
+// game screen). A grown-up can help with the name.
 import { W, H } from './game.js';
 import { input } from './input.js';
-import { say } from './speech.js';
 import { sfx } from './audio.js';
 import { PAL } from './palette.js';
 import { textWidth } from './text.js';
 
 export const MAX_NAME = 12;
-const HEROES = [{ id: 'boy', word: 'Fiú', voice: 'Kisfiú' }, { id: 'girl', word: 'Lány', voice: 'Kislány' }];
-const ASK_HERO = 'Ki vagy te? Kisfiú vagy kislány? Koppints a képre!';
+const HEROES = [{ id: 'boy', word: 'Fiú' }, { id: 'girl', word: 'Lány' }];
 
 const hit = (t, r) => t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h;
 // Tidy what was typed: single spaces, every word with a capital letter
@@ -24,6 +21,8 @@ export function cleanName(str) {
 // The text field and its buttons live in index.html (#name-box).
 const box = document.getElementById('name-box');
 const field = document.getElementById('name-input');
+const PLACEHOLDER = 'A neved';
+const SKIP_HINT = 'Név nélkül? Kész ✓';
 const okBtn = document.getElementById('name-ok');
 const backBtn = document.getElementById('name-back');
 const screen = document.getElementById('screen');
@@ -35,7 +34,7 @@ if (field) {
   field.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); active?.finish(); }
   });
-  field.addEventListener('input', () => { if (active) { active.warned = false; box.classList.remove('warn'); } });
+  field.addEventListener('input', () => { if (active) { active.warned = false; box.classList.remove('warn'); field.placeholder = PLACEHOLDER; } });
   // iOS only opens the keyboard when focus() runs inside a touch; the tap that
   // chose the hero ends with this touchend, so focus the field there.
   for (const ev of ['touchend', 'pointerup', 'click']) {
@@ -56,7 +55,6 @@ export class Create {
     this.onBack = onBack;
     this.warned = false;
     this.wantFocus = false;
-    say(ASK_HERO);
   }
 
   get hero() { return HEROES[this.sel].id; }
@@ -93,24 +91,18 @@ export class Create {
     for (const t of input.taps) {
       const i = L.cards.findIndex((c) => hit(t, c));
       if (i < 0) continue;
-      if (i === this.sel) { this.pickHero(); return; }
+      // A tap on a card chooses it at once.
       this.sel = i;
-      this.highlightHero();
+      this.pickHero();
+      return;
     }
   }
-  highlightHero() {
-    sfx.select();
-    say(`${HEROES[this.sel].voice}? Ha ez vagy te, koppints rá még egyszer, vagy nyomd meg az A gombot!`);
-  }
+  highlightHero() { sfx.select(); }
   pickHero() {
     sfx.confirm();
     this.stage = 'name';
     this.warned = false;
     this.openField();
-    const v = HEROES[this.sel].voice;
-    say(this.name
-      ? `${v} vagy! Ez a neved: ${this.name}. Ha jó, nyomd meg a Kész gombot!`
-      : `${v} vagy! Hogy hívnak? Írd be a neved, aztán nyomd meg a Kész gombot!`);
   }
 
   // With a keyboard or the buttons: START = done, B = back (when not typing).
@@ -124,6 +116,7 @@ export class Create {
     if (!field) return;
     active = this;
     field.value = this.name;
+    field.placeholder = PLACEHOLDER;
     box.classList.remove('warn');
     box.hidden = false;
     this.placeField();
@@ -157,17 +150,16 @@ export class Create {
     this.closeField();
     sfx.select();
     this.stage = 'hero';
-    say(ASK_HERO);
   }
   finish() {
     if (this.stage !== 'name') return;
     const name = cleanName(field ? field.value : this.name);
     if (!name && !this.warned) {
-      // A name is optional: a second press goes on without one.
+      // A name is optional: a second press goes on without one (the empty field says so).
       this.warned = true;
       box?.classList.add('warn');
+      if (field) field.placeholder = SKIP_HINT;
       sfx.wrong();
-      say('Még nem írtad be a neved. Írd be, vagy nyomd meg még egyszer a Kész gombot, és akkor kis kertésznek hívunk!');
       return;
     }
     this.closeField();

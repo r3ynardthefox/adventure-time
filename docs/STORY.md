@@ -27,8 +27,8 @@ Hungarian strings are quoted with an English gloss. Anything marked **OPEN** is 
 |---|---|---|
 | **The hero** (boy or girl, named by the child) | The player. Never speaks | Helpful; addressed warmly by name, or as "kis kertész" ("little gardener") |
 | **Nagyi** (Grandma) | Quest giver, receives gifts, teaches letters | Warm, patient, praising ("Ügyes vagy!", "Well done!"). Asks for help ("Segítesz nekem a kertben?", "Will you help me in the garden?"). Gets hungry and asks for apples. Cooks ("Főzök belőle tökfőzeléket.", "I'll cook pumpkin stew from it."). Has a cat ("A házamban alszik a cicám.", "My cat sleeps in my house."). Reminds gently ("Ne felejtsd el megöntözni…", "Don't forget to water…") |
-| **Öcsi** (little brother) | Chat only | Small, proud, eager to copy ("Még kicsi vagyok!", "I'm still small!"; "Holnap én is ültetek magot!", "Tomorrow I'll plant a seed too!"). Shows off what he knows: counting to three, "A, mint alma! Ezt már tudom!" ("A as in apple! I know that one!"), the cow's moo. Notices small things ("Nézd, milyen szépen süt a nap!", "Look how nicely the sun is shining!"). High voice, waves |
-| **Animals** | Named props | Cow, horse, piglet, lamb, hen, chick (barn) and the cat (Nagyi's house). Each says its sound, its name and its first letter. No personalities or names of their own |
+| **Öcsi** (little brother) | Chat only | Small, proud, eager to copy ("Még kicsi vagyok!", "I'm still small!"; "Holnap én is ültetek magot!", "Tomorrow I'll plant a seed too!"). Shows off what he knows: counting to three, "A, mint alma! Ezt már tudom!" ("A as in apple! I know that one!"), the cow's moo. Notices small things ("Nézd, milyen szépen süt a nap!", "Look how nicely the sun is shining!"). Waves |
+| **Animals** | Named props | Cow, horse, piglet, lamb, hen, chick (barn) and the cat (Nagyi's house). Each shows its sound, its name and its first letter in a short dialog. No personalities or names of their own |
 
 **Not in the game:** parents, other children, villagers, any antagonist.
 
@@ -45,8 +45,8 @@ Then 10 steps. Each step's closing lines are shown with Nagyi's portrait when th
 | # | id | What the child does | What it teaches | Nagyi's closing lines (summary) | Trigger (`done`) |
 |---|---|---|---|---|---|
 | 1 | `meet` | Walks to Nagyi, presses A | Moving, the A button, talking | Introduces herself; asks for help in the garden; "hoe the soil inside the fence" | Talking to Nagyi |
-| 2 | `till` | Hoes a plot | The till action | "Well done! Let's plant a seed." "Find a seed that starts like *tehén* (cow). Hear it? Tehén." | Any plot is tilled |
-| 3 | `plantT` | Picks the seed that starts like *tehén*: *tök* (pumpkin) | **Hearing the first sound**; T | "Tök! Tök and tehén both start with T." "The seed needs water." | A plot has a pumpkin seed (wrong seeds get a spoken hint and another try) |
+| 2 | `till` | Hoes a plot | The till action | "Well done! Let's plant a seed." "Find a seed that starts like *tehén* (cow)." "Tehén. Which seed starts the same way?" | Any plot is tilled |
+| 3 | `plantT` | Picks the seed that starts like *tehén*: *tök* (pumpkin) | **Hearing the first sound**; T | "Tök! Tök and tehén both start with T." "The seed needs water." | A plot has a pumpkin seed (a wrong seed gets a gentle sound, a short "R ≠ T" hint and another try) |
 | 4 | `water1` | Waters the seed | The water action; plants need water | "Now it can grow." "I'm hungry. Will you bring me three apples?" | A pumpkin plot is wet |
 | 5 | `apples` | Shakes the tree, brings 3 apples | **Counting to 3**; "how many more" | Counts the apples one by one ("Egy, kettő, három! Köszönöm!"); "It's getting dark, time to sleep. Go into your house and lie down." Consumes 3 apples, +1 heart | Talking to Nagyi with 3+ apples |
 | 6 | `sleep1` | Goes home, sleeps | Days pass by sleeping; day ordinals | "Good morning! The seed has sprouted." "Water it again." | Sleeping |
@@ -82,13 +82,12 @@ Example, the apple step:
   id: 'apples',
   goal: {
     icons: ['apple', 'apple', 'apple', 'nagyi'],          // picture row in the quest box
-    text: 'Hozz három almát Nagyinak!',                     // shown
-    voice: 'Hozz három almát Nagyinak! Állj a fa elé, és rázd meg az A gombbal!', // spoken on SELECT
+    text: 'Hozz három almát Nagyinak!',                     // shown in a dialog on SELECT
   },
   done: (g, ev) => ev?.type === 'talk' && g.s.inv.apple >= 3,  // when is it complete?
   consume: (g) => { g.s.inv.apple -= 3; g.s.hearts++; },       // optional cost / reward
   after: [                                                     // what Nagyi says when it completes
-    { text: 'Egy, kettő, három! Köszönöm!', count: { icon: 'apple', n: 3, then: 'Köszönöm!' } },
+    { text: 'Egy, kettő, három! Köszönöm!', count: { icon: 'apple', n: 3 } },
     { text: 'Lassan esteledik. Ideje aludni!', icons: ['moon', 'house'] },
     { text: 'Menj be a házadba, és feküdj le az ágyba!', icons: ['house', 'bed'] },
   ],
@@ -101,14 +100,14 @@ Example, the apple step:
 |---|---|
 | Events | `talk` (Nagyi only), `till`, `plant`, `water`, `shake`, `harvest`, `sleep` |
 | State a `done` check can read | the field (tilled / wet / crop type and stage), the inventory, hearts, day |
-| Line fields | `text`, `voice`, `icons` (including `letter:X` cards), `count`, `fanfare`, `portrait`, `pitch`, and the `{name}` placeholder |
+| Line fields | `text`, `icons` (including `letter:X` cards), `count`, `fanfare`, `portrait`, and the `{name}` placeholder |
 
 ### Limits of the current system
 
 - **One linear chain.** There are no parallel quests, no quest list and nothing to choose between.
 - **Only Nagyi takes part.** Only talking to Nagyi sends an event, and every closing line gets her portrait unless the line names another one (none does today).
 - **Few events.** There are no events for talking to Öcsi, naming furniture, entering a room, reading the sign or giving a particular gift.
-- **Hard-coded special cases.** The sleep gate (`SLEEP_STEPS`), the "how many more apples" lines and the wrong-seed hint (only in `plantT`) live in `game.js`, not in the quest data.
+- **Hard-coded special cases.** The sleep gate (`SLEEP_STEPS`), the "how many more apples" lines and the wrong-seed check (only in `plantT`) live in `game.js`, not in the quest data.
 
 ---
 
@@ -139,17 +138,17 @@ Example, the apple step:
 
 ### 3.3 Cast
 
-| Character | Exists? | Role | Personality | Voice (pitch) | Where they are | Teaches |
-|---|---|---|---|---|---|---|
-| Hero (boy/girl) | Yes | Player | – | – | – | – |
-| Nagyi | Yes | Quest giver | Warm, patient, cooks | 1.08 (default) | Farm, by the field | Letters, counting |
-| Öcsi | Yes | Little brother, chat only | Proud, eager, small | 1.5 | Farm, by the pond | Counting, animal sounds (incidental) |
-| Cat (cica) | Yes, as a prop | – | – | – | Nagyi's cottage | C |
-| Barn animals | Yes, as props | – | – | – | Barn | T, L, M, B, Ty, Cs |
-| Dog (golden retriever, red collar) | No (idea) | OPEN: the hero's companion? | OPEN: playful, loves to jump | – (barks?) | OPEN | OPEN |
-| _new character_ | | | | | | |
-| _new character_ | | | | | | |
-| _new character_ | | | | | | |
+| Character | Exists? | Role | Personality | Where they are | Teaches |
+|---|---|---|---|---|---|
+| Hero (boy/girl) | Yes | Player | – | – | – |
+| Nagyi | Yes | Quest giver | Warm, patient, cooks | Farm, by the field | Letters, counting |
+| Öcsi | Yes | Little brother, chat only | Proud, eager, small | Farm, by the pond | Counting, animal sounds (incidental) |
+| Cat (cica) | Yes, as a prop | – | – | Nagyi's cottage | C |
+| Barn animals | Yes, as props | – | – | Barn | T, L, M, B, Ty, Cs |
+| Dog (golden retriever, red collar) | No (idea) | OPEN: the hero's companion? | OPEN: playful, loves to jump (barks?) | OPEN | OPEN |
+| _new character_ | | | | | |
+| _new character_ | | | | | |
+| _new character_ | | | | | |
 
 ### 3.4 Quest template
 
@@ -166,7 +165,7 @@ Copy this block for each new quest.
     - Curriculum subject (from 3.6):
     - Specific item (e.g. letter M, counting to 5, so-mi):
 - How a pre-reader is guided:
-    - Spoken goal (voice):
+    - Goal text (shown in a dialog on SELECT):
     - Goal icons (quest box):
     - Hint if stuck (what Nagyi / the character says when talked to early):
 - Steps:
@@ -230,12 +229,12 @@ Built from the curriculum table in `docs/ROADMAP.md` (NAT 2020 / kerettanterv, g
 
 ### Pre-readers
 
-- **Every line is spoken.** The text on screen is for parents and early readers only, so a quest must work for a child who reads nothing.
+- **There is no voice right now.** Nothing is read aloud and the text on screen reaches only parents and early readers, so a quest must work for a child who reads nothing: from pictures, the A-button bubble and sounds alone.
 - **Every task has a picture row.** The goal must be readable from 1–4 icons. If an icon does not exist yet, it must be drawn.
 - **The A-button bubble shows the next action.** New interactions need an icon for the bubble.
 - **Short, concrete goals:** one action or one thing to fetch at a time.
-- **Repeatable instructions:** SELECT and talking to the quest giver repeat the goal. Make sure the goal voice includes *how* to do it ("Állj … elé, és nyomd meg az A gombot!", "Stand in front of … and press A!").
-- **Text-to-speech says letter names, not sounds.** Compare whole words ("tök – tehén") rather than isolated sounds, until recorded letter sounds exist.
+- **Repeatable instructions:** SELECT, a tap on the quest box and talking to the quest giver show the goal again (text and icons). The icons must show *how* to do it, not only what.
+- **Nothing can be heard yet.** Quests about first sounds or letter sounds need a recorded voice. Until then, compare whole words ("tök – tehén") with pictures and letter cards.
 
 ### Design pillars (from ROADMAP)
 
@@ -249,7 +248,7 @@ Built from the curriculum table in `docs/ROADMAP.md` (NAT 2020 / kerettanterv, g
 - **Lines must work without a name.** `{name}` becomes "kis kertész" ("little gardener"), so a line must read naturally with either.
 - **Gender-neutral lines.** The hero can be a boy or a girl. Avoid words like kisfiú/kislány, "fiam"/"lányom" or gendered praise in quest lines. Hungarian has no grammatical gender, so this is only about word choice.
 - **Number forms:** use "két" before a noun ("két alma") and "kettő" on its own (helper `numberAttr`). Nouns after a number stay singular ("három alma", not "három almák").
-- **Articles:** "az" before a vowel, "a" before a consonant (helper `withArticle`).
+- **Articles:** "az" before a vowel, "a" before a consonant.
 - **Digraphs are single letters:** cs, dz, dzs, gy, ly, ny, sz, ty, zs (handled by `firstLetter`). "Szék" starts with Sz, not S.
 - **Long and short vowels are different letters** (a / á, o / ó / ö / ő).
 - **Keep sentences short and in the informal "te" form**, as in all current lines.

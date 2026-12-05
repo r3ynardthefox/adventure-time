@@ -1,7 +1,6 @@
 import { Game, W, H } from './game.js';
 import { input, endFrame, bindKeyboard, bindTouch } from './input.js';
 import { unlockAudio } from './audio.js';
-import { unlockSpeech } from './speech.js';
 
 const screen = document.getElementById('screen');
 const area = document.getElementById('screen-area');
@@ -44,8 +43,8 @@ bindTouch({
   size: { get w() { return W; }, get h() { return H; } },
 });
 
-// iOS: sound and speech may only start from inside a user gesture.
-const unlock = () => { unlockAudio(); unlockSpeech(); };
+// iOS: sound may only start from inside a user gesture.
+const unlock = () => unlockAudio();
 for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'keydown', 'click']) {
   addEventListener(ev, unlock, { passive: true });
 }

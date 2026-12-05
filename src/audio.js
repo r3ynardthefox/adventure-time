@@ -5,7 +5,7 @@
 export const audioSettings = { sound: true, music: true };
 
 let ac = null, master, sfxBus, musicBus;
-const MUSIC_LEVEL = 0.55, MUSIC_DUCKED = 0.15;
+const MUSIC_LEVEL = 0.55;
 
 export function unlockAudio() {
   try {
@@ -113,7 +113,7 @@ const EVENTS = [];
 }
 const LOOP_BEATS = 34; // two beats of rest between repeats
 
-let wantMusic = false, timer = null, loopStart = 0, idx = 0, ducked = false;
+let wantMusic = false, timer = null, loopStart = 0, idx = 0;
 
 function schedule() {
   if (!ac) return;
@@ -134,7 +134,7 @@ export function startMusic() {
   wantMusic = true;
   if (!ac || timer || !audioSettings.music) return;
   loopStart = ac.currentTime + 0.2; idx = 0;
-  musicBus.gain.setTargetAtTime(ducked ? MUSIC_DUCKED : MUSIC_LEVEL, ac.currentTime, 0.3);
+  musicBus.gain.setTargetAtTime(MUSIC_LEVEL, ac.currentTime, 0.3);
   timer = setInterval(schedule, 100);
 }
 export function stopMusic() {
@@ -149,9 +149,4 @@ export function setMusic(on) {
 export function setSound(on) {
   audioSettings.sound = on;
   if (ac) master.gain.setTargetAtTime(on ? 0.9 : 0, ac.currentTime, 0.05);
-}
-// Lower the music while the narrator speaks so children can hear the words.
-export function duck(on) {
-  ducked = on;
-  if (ac && timer) musicBus.gain.setTargetAtTime(on ? MUSIC_DUCKED : MUSIC_LEVEL, ac.currentTime, 0.15);
 }
