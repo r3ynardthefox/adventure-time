@@ -9,7 +9,7 @@ export const CROPS = {
   eper: { letter: 'E', word: 'eper', icon: 'strawberry' },
 };
 
-// Things Nagyi accepts as gifts in free play (apple = "alma" -> A).
+// Things Apa accepts as gifts in free play (apple = "alma" -> A).
 export const GIFTS = {
   apple: { letter: 'A', word: 'alma', icon: 'apple' },
   ...CROPS,
@@ -36,9 +36,12 @@ const has = (game, fn) => Object.values(game.s.field).some(fn);
 // Names are only used on their own ("Szia, Peti!"), never with endings.
 export const NO_NAME = 'kis kertész';
 
+// The family: Apa (Dad) and Liza, the little sister, live in a log cabin at
+// the edge of the forest. (Anya, Mom, lives in another house; not in the game yet.)
 export const INTRO = [
-  { text: 'Szia, {name}! Ez itt a te saját kerted.', icons: ['house', 'sprout'] },
-  { text: 'Nagyi már vár rád. Menj oda hozzá!', icons: ['nagyi', 'heart'] },
+  { text: 'Szia, {name}! Ez itt Apa háza az erdő szélén, és itt van a kert is.', icons: ['house', 'sprout'] },
+  { text: 'A húgod, Liza is itt lakik. Ő még kicsi.', icons: ['liza', 'heart'] },
+  { text: 'Apa már vár rád. Menj oda hozzá!', icons: ['apa', 'heart'] },
   { text: 'Lépkedj a nyilakkal, és nyomd meg az A gombot!', icons: ['btnA'] },
 ];
 
@@ -46,10 +49,10 @@ export const INTRO = [
 export const STEPS = [
   {
     id: 'meet',
-    goal: { icons: ['nagyi', 'btnA'], text: 'Menj oda Nagyihoz!' },
+    goal: { icons: ['apa', 'btnA'], text: 'Menj oda Apához!' },
     done: (g, ev) => ev?.type === 'talk',
     after: [
-      { text: 'Szia, {name}! Én vagyok Nagyi.', icons: ['nagyi', 'heart'] },
+      { text: 'Jó reggelt, {name}! Jól aludtál?', icons: ['apa', 'heart'] },
       { text: 'Segítesz nekem a kertben?', icons: ['hoe', 'seed', 'can'] },
       { text: 'Először kapáld fel a földet a kerítésen belül!', icons: ['hoe', 'soil'] },
     ],
@@ -88,15 +91,16 @@ export const STEPS = [
   {
     id: 'apples',
     goal: {
-      icons: ['apple', 'apple', 'apple', 'nagyi'],
-      text: 'Hozz három almát Nagyinak!',
+      icons: ['apple', 'apple', 'apple', 'apa'],
+      text: 'Hozz három almát Apának!',
     },
     done: (g, ev) => ev?.type === 'talk' && g.s.inv.apple >= 3,
     consume: (g) => { g.s.inv.apple -= 3; g.s.hearts++; },
     after: [
       { text: 'Egy, kettő, három! Köszönöm!', count: { icon: 'apple', n: 3 } },
       { text: 'Lassan esteledik. Ideje aludni!', icons: ['moon', 'house'] },
-      { text: 'Menj be a házadba, és feküdj le az ágyba!', icons: ['house', 'bed'] },
+      { text: 'Menj be a házba, a gyerekszobába, és feküdj le az ágyadba!', icons: ['house', 'bed'] },
+      { text: 'A gyerekszoba ajtaján csillag van.', icons: ['star', 'bed'] },
     ],
   },
   {
@@ -104,7 +108,7 @@ export const STEPS = [
     goal: { icons: ['moon', 'bed'], text: 'Menj aludni!' },
     done: (g, ev) => ev?.type === 'sleep',
     after: [
-      { text: 'Jó reggelt! Nézd, kikelt a mag!', icons: ['sun', 'sprout'] },
+      { text: 'Jó reggelt! Gyere ki, nézd: kikelt a mag!', icons: ['sun', 'sprout'] },
       { text: 'Öntözd meg újra, hogy nagyra nőjön!', icons: ['can', 'sprout'] },
     ],
   },
@@ -123,7 +127,7 @@ export const STEPS = [
     goal: { icons: ['moon', 'bed'], text: 'Menj aludni!' },
     done: (g, ev) => ev?.type === 'sleep',
     after: [
-      { text: 'Jó reggelt! Nézd, megnőtt a tök!', icons: ['sun', 'pumpkin'] },
+      { text: 'Jó reggelt! Gyere ki, nézd: megnőtt a tök!', icons: ['sun', 'pumpkin'] },
       { text: 'Szedd le! Állj elé, és nyomd meg az A gombot!', icons: ['hand', 'pumpkin'] },
     ],
   },
@@ -133,12 +137,12 @@ export const STEPS = [
     done: (g) => g.s.inv.tok > 0,
     after: [
       { text: 'Hurrá! Egy nagy tök!', icons: ['pumpkin', 'star'] },
-      { text: 'Vidd el Nagyinak!', icons: ['pumpkin', 'nagyi'] },
+      { text: 'Vidd el Apának!', icons: ['pumpkin', 'apa'] },
     ],
   },
   {
     id: 'giveTok',
-    goal: { icons: ['pumpkin', 'nagyi'], text: 'Vidd el a tököt Nagyinak!' },
+    goal: { icons: ['pumpkin', 'apa'], text: 'Vidd el a tököt Apának!' },
     done: (g, ev) => ev?.type === 'talk' && g.s.inv.tok > 0,
     consume: (g) => { g.s.inv.tok--; g.s.hearts++; },
     after: [
@@ -153,16 +157,17 @@ export const SLEEP_STEPS = new Set(['sleep1', 'sleep2']);
 
 export const FREE_CHAT = [
   { text: 'Szép napunk van ma!', icons: ['sun', 'heart'] },
-  { text: 'Hozz nekem zöldséget, és megmondom, milyen betűvel kezdődik!', icons: ['carrot', 'letter:R'] },
+  { text: 'Hozz nekem valamit a kertből, és megmondom, milyen betűvel kezdődik!', icons: ['carrot', 'letter:R'] },
   { text: 'Ne felejtsd el megöntözni a növényeket!', icons: ['can', 'sprout'] },
   { text: 'Az almafán minden reggel új alma terem.', icons: ['apple', 'sun'] },
-  { text: 'Gyere be hozzám is! A házamban alszik a cicám.', icons: ['house', 'heart'] },
+  { text: 'Este mesét olvasok neked és Lizának.', icons: ['moon', 'house', 'liza', 'heart'] },
   { text: 'Ha elfáradtál, menj aludni!', icons: ['moon', 'bed'] },
 ];
 
-// Öcsi, the little brother, says something small each time.
-export const OCSI_CHAT = [
-  { text: 'Szia, {name}! Én vagyok az öcséd, Öcsi. Még kicsi vagyok!', icons: ['ocsi', 'heart'] },
+// Liza, the little sister, says something small each time.
+export const LIZA_CHAT = [
+  { text: 'Szia! Játszol velem?', icons: ['liza', 'heart'] },
+  { text: 'L, mint Liza! Ez az én betűm!', icons: ['letter:L', 'liza'] },
   { text: 'Egy, kettő, három alma!', count: { icon: 'apple', n: 3 } },
   { text: 'A tehén azt mondja: múú!', icons: ['cow'] },
   { text: 'A, mint alma! Ezt már tudom!', icons: ['letter:A', 'apple'] },
@@ -170,4 +175,4 @@ export const OCSI_CHAT = [
   { text: 'Nézd, milyen szépen süt a nap!', icons: ['sun', 'heart'] },
 ];
 
-export const FREE_GOAL = { text: 'Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Nagyinak!', icons: ['seed', 'can', 'nagyi'] };
+export const FREE_GOAL = { text: 'Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Apának!', icons: ['seed', 'can', 'apa'] };

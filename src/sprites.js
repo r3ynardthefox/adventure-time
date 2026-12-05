@@ -88,8 +88,66 @@ const P_SIDE = [
   '.....kk...kk....',
   '................',
 ];
-// Grown-ups are taller (16x30), the little brother smaller (16x18). Every
+// Grown-ups are taller (16x30), the little sister smaller (16x18). Every
 // character's feet sit on the bottom of its frame, so any height lines up.
+// Apa (Dad): short brown hair, a beard and a red checked flannel shirt.
+const APA = [
+  '................',
+  '.....kkkkkk.....',
+  '....kzzzzzzk....',
+  '...kzzzzzzzzk...',
+  '...kzzZzzzZzk...',
+  '...kZssssssZk...',
+  '...kssssssssk...',
+  '...kskssssksk...',
+  '...kssssssssk...',
+  '...kZsZZZZsZk...',
+  '...kZZsRRsZZk...',
+  '....kZZZZZZk....',
+  '...kkkkSSkkkk...',
+  '..krrRrwwrRrrk..',
+  '.krrRrrRRrrRrrk.',
+  '.krRrrRrrRrrRrk.',
+  '.krrRkrRRrkRrrk.',
+  '.kRrrkRrrRkrrRk.',
+  '.krRrkrRRrkrRrk.',
+  '.kRrrkRrrRkrrRk.',
+  '.ksskrrRRrrksSk.',
+  '..kkkrRrrRrkkk..',
+  '....kdddyddk....',
+  '....kCCCCCCk....',
+  '....kCCkkCCk....',
+  '....kCCkkCCk....',
+  '....kXCkkCXk....',
+  '....kXCkkCXk....',
+  '...kdddkkdddk...',
+  '................',
+];
+// Liza, the little sister: blonde pigtails with pink bows, a purple dress.
+const LIZA = [
+  '................',
+  '......kkkk......',
+  '....kkyyyykk....',
+  '...kyyyyyyyyk...',
+  '..kpyyyyyyyypk..',
+  '.kpkyssssssykpk.',
+  '.kyksssssssskyk.',
+  '.kyksksssskskyk.',
+  '.kYkspsssspskYk.',
+  '..kkkssRRsskkk..',
+  '.....kSSSSk.....',
+  '....kvvvvvvk....',
+  '...ksvVvvVvsk...',
+  '...kvvvvvvvvk...',
+  '..kvvvvvvvvvvk..',
+  '..kVVVVVVVVVVk..',
+  '.....kdk.kdk....',
+  '................',
+];
+// Second frame: Liza waves.
+const LIZA_WAVE = { 10: '.....kSSSSk.ks..', 11: '....kvvvvvvkSk..', 12: '...ksvVvvVvk....' };
+// Nagyi (Grandma) and Öcsi (a little boy) are not in the game right now;
+// kept for another map later.
 const NAGYI = [
   '................',
   '......kkkk......',
@@ -675,6 +733,9 @@ export function buildArt() {
   const nagyi = Grid.from(NAGYI, 'nagyi');
   const ocsi = Grid.from(OCSI, 'ocsi');
   const ocsiWave = Grid.from(rows(OCSI, OCSI_WAVE), 'ocsiWave');
+  const apa = Grid.from(APA, 'apa');
+  const liza = Grid.from(LIZA, 'liza');
+  const lizaWave = Grid.from(rows(LIZA, LIZA_WAVE), 'lizaWave');
   const head = (g) => new Grid(16, 16).blit(g, 0, 0);
 
   const grassA = grass([[2, 3], [10, 2], [6, 9], [12, 11], [1, 13]], [[8, 6], [14, 7], [4, 14]]);
@@ -683,13 +744,15 @@ export function buildArt() {
   const icons = buildIcons();
   icons.nagyi = head(nagyi);
   icons.ocsi = head(ocsi);
+  icons.apa = head(apa);
+  icons.liza = head(liza);
   icons.boy = boy.head;
   icons.girl = girl.head;
   delete boy.head; delete girl.head;
   const art = {
     // The two heroes the child can choose from (frames per direction).
     heroes: { boy, girl },
-    npcs: { nagyi: [C(nagyi)], ocsi: [C(ocsi), C(ocsiWave)] },
+    npcs: { apa: [C(apa)], liza: [C(liza), C(lizaWave)], nagyi: [C(nagyi)], ocsi: [C(ocsi), C(ocsiWave)] },
     tiles: {
       grass: C(grassA),
       grass2: C(grassB),

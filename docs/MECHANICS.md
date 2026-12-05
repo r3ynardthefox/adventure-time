@@ -11,7 +11,7 @@ Hungarian strings are quoted with an English gloss. "The child" means the player
 - The child walks around a small farm and presses **A** on whatever is in front of them. The action depends on the tile; there are no tools to choose.
 - **Garden loop:** till a plot → plant (choose 1 of 3 seeds) → water → sleep. A watered crop grows one stage per night. After 2 watered nights it is ripe and gives 1 item when harvested.
 - **Apple tree:** up to 5 apples a day, one per press.
-- **Giving:** the child gives the harvest and apples to Nagyi (Grandma). She names each item's first letter, counts the items with an animation (when there are 2–8 of one kind) and adds hearts.
+- **Giving:** the child gives the harvest and apples to Apa (Dad). He names each item's first letter, counts the items with an animation (when there are 2–8 of one kind) and adds hearts.
 - **Tutorial:** a 10-step quest chain teaches the letter T with a pumpkin ("tök") and a cow ("tehén"). It ends on day 3 (or can get stuck; see "Known quirks").
 - **After the tutorial:** open free play with no goals. The same loop repeats.
 - **Nothing costs anything and nothing can be lost.** Hearts are a score with no use.
@@ -61,10 +61,13 @@ The view fills the phone width at a whole-number scale: 220–320 game px wide, 
 
 | Map | Size (tiles) | Contents |
 |---|---|---|
-| Farm | 30×24 | Your home (top left), barn (top right), Nagyi's cottage (bottom left), fenced field (centre), pond (bottom right), apple tree, 5 other trees, 3 bushes, 3 rocks, 1 signpost, flowers, paths, forest border |
-| Home | 10×9 | Your bed (the only bed you can sleep in) and named furniture |
-| Nagyi's cottage | 10×9 | Named furniture and the cat. Nagyi herself is never inside |
+| Farm | 30×24 | Dad's log cabin (top left), barn (top right), a grove of trees and bushes (bottom left), fenced field (centre), pond (bottom right), apple tree, 17 other trees, 6 bushes, 3 rocks, 1 signpost, flowers, paths, forest border |
+| Living room (`home`) | 12×9 | The cabin's front room: fireplace, sofa, table. Front door at the bottom, a door to each bedroom in the back wall (kids' room on the left, Dad's on the right) |
+| Kids' room (`kids`) | 10×9 | Your bed (the only bed you can sleep in), Liza's bed, toys. You wake up here |
+| Dad's bedroom (`dad`) | 10×9 | A double bed and named furniture |
 | Barn | 12×9 | Animals (as furniture) and named objects |
+
+The three cabin rooms share the `cabin` style: log walls and dark floorboards. Nobody is ever inside them; Apa and Liza stay on the farm. Nagyi's cottage and room (`NAGYI_FURN`, the `nagyi` room style, the `cottage` building) are still in the code but on no map, kept for a later map.
 
 ### Farm tiles
 
@@ -74,7 +77,7 @@ The view fills the phone width at a whole-number scale: 220–320 game px wide, 
 | Field plot | `p` | Yes | Farming (section 5) |
 | Forest border | `B` | No | None |
 | Buildings | `H` | No | None |
-| Doors | `D` home, `N` Nagyi, `R` barn (2 tiles) | No (walk into them to go through) | Enter |
+| Doors | `D` cabin, `R` barn (2 tiles) | No (walk into them to go through) | Enter |
 | Apple tree | `T` at (10,5) | No (trunk only) | Shake (section 6) |
 | Other trees | `P` pine, `Y` birch, `Q` oak | No | Shows its name and first-letter card in a dialog: "Ez egy fenyőfa / nyírfa / tölgyfa." ("This is a pine / birch / oak.") |
 | Signpost | `S` at (7,11) | No | Shows "KERT" (section 9) |
@@ -90,7 +93,9 @@ The view fills the phone width at a whole-number scale: 220–320 game px wide, 
 
 - Two ways through: press A facing a door, or walk into it.
 - A short fade, then the player appears beside the matching door on the other map, and the game saves.
-- In rooms, the exit is the tile below the door mat (shown with a blinking arrow).
+- In rooms, the exit is the tile below the door mat (shown with a blinking arrow). The kids' room and Dad's bedroom lead back to the living room, the living room to the farm.
+- **Back-wall doors:** the living room has two doors in its back wall, `K` (kids' room, a door with a little painted star, `doorKids`) and `L` (Dad's bedroom, a plain `door`). Walk up into them. Which sprite each one uses is set by the map's `innerDoors`; `drawTile` draws the wall behind it and stands the door on the bottom of the tile.
+- Coming back, you appear on the first free tile beside the door that leads back (below a back-wall door, above a way out).
 
 ### Room furniture
 
@@ -98,8 +103,9 @@ Every piece with a name shows its name and first letter in a short dialog when y
 
 | Room | Named pieces (gloss) |
 |---|---|
-| Home | ágy (bed: opens sleep instead), szekrény (wardrobe), óra (clock), ablak ×2 (window), kályha (stove), asztal (table), szék ×2 (chair), virág (flower) |
-| Nagyi's cottage | kemence (clay oven), cica (cat, "Miau!"), polc (shelf), óra, ablak, ágy (decoration only, not sleepable), asztal, szék ×2, láda (chest, does not store anything), virág |
+| Living room | ablak (window), kandalló (fireplace), farakás (woodpile), könyvespolc (bookshelf), kanapé (sofa), asztal (table), szék ×2 (chair), virág (flower) |
+| Kids' room | ágy (your bed: opens sleep instead), szekrény (wardrobe), ablak, láda (toy chest, does not store anything), maci (teddy bear), ágy (Liza's bed, decoration only) |
+| Dad's bedroom | ágy (double bed, decoration only), óra (clock), szekrény, ablak, láda, virág |
 | Barn | tehén (cow, "Múú!"), ló (horse, "Nyihaha!"), széna (hay), vályú (trough), patkó (horseshoe), ablak ×2, malac (piglet, "Röf, röf!"), bárány (lamb, "Bee!"), tyúk (hen, "Kot-kot-kodács!"), csibe (chick, "Csip-csip!") |
 
 **Bug:** in the barn, the horseshoe and both windows hang on the wall above tiles that are blocked by the cow, the hay and the trough, so they can never be activated.
@@ -111,10 +117,11 @@ Every piece with a name shows its name and first letter in a short dialog when y
 | Character | Where | Size | Behaviour | Gameplay role |
 |---|---|---|---|---|
 | Hero (boy or girl) | Player | 16×24 | Walks in 4 directions at 52 px/s (about 3 tiles/s). No running | The player |
-| Nagyi (Grandma) | Farm, tile (6,12), west of the field near the signpost | 16×30 | Stands still, slow breathing bob | Quest giver, gift receiver, free chat |
-| Öcsi (little brother) | Farm, tile (18,16), by the pond | 16×18 | Stands still, waves twice every 3 s | Chat only, 6 rotating lines. No gameplay effect |
-| Animals and the cat | Barn and Nagyi's cottage | Various | Idle animation (blink, peck) | Named furniture: sound + name + first letter |
+| Apa (Dad) | Farm, tile (6,12), west of the field near the signpost | 16×30 | Stands still, slow breathing bob | Quest giver, gift receiver, free chat |
+| Liza (little sister) | Farm, tile (18,16), by the pond | 16×18 | Stands still, waves twice every 3 s | Chat only, 7 rotating lines. No gameplay effect |
+| Animals | Barn | Various | Idle animation (blink, peck) | Named furniture: sound + name + first letter |
 
+- Anya (Mom) lives in her own house; she and her house are not in the game yet. The Nagyi and Öcsi sprites are still in `src/sprites.js` but unused.
 - NPCs exist only on the farm. They never move and have no schedules.
 - NPCs block the bottom half of their tile.
 
@@ -132,9 +139,9 @@ Every frame, `contextAction()` decides what A would do, in this priority order. 
 
 | # | Condition | Bubble icon | A does |
 |---|---|---|---|
-| 1 | Facing an NPC | speech | Talk (Nagyi or Öcsi) |
+| 1 | Facing an NPC | speech | Talk (Apa or Liza) |
 | 2 | Door tile | house | Go through |
-| 3 | The home bed | moon | Ask to sleep, or "not sleepy yet" during the tutorial |
+| 3 | Your bed in the kids' room | moon | Ask to sleep, or "not sleepy yet" during the tutorial |
 | 4 | Named furniture | speech | Show its name and first letter |
 | 5 | Apple tree with apples | apple | Shake (1 apple) |
 | 5b | Apple tree, empty | none | Gentle "wrong" sound + a dialog: "Elfogyott az alma. Holnap újra lesz!" ("The apples are gone. There'll be more tomorrow!") |
@@ -209,12 +216,12 @@ The plot is emptied (stays tilled), the item goes into the inventory (+1), and i
 
 - `inv = { apple, tok, repa, eper }`: plain counters with no cap, no slots and no item selection.
 - Shown top right, one box per item with a count above 0.
-- The **only way to spend items is to give them to Nagyi**. There is no eating, selling, cooking or storing.
+- The **only way to spend items is to give them to Apa**. There is no eating, selling, cooking or storing.
 
 ### Hearts
 
 - Start at 0. Shown top left once above 0.
-- Earned: +1 in tutorial step `apples`, +1 in step `giveTok`, and in free play **+1 per item given** to Nagyi.
+- Earned: +1 in tutorial step `apples`, +1 in step `giveTok`, and in free play **+1 per item given** to Apa.
 - **Hearts never decrease, unlock nothing and cannot be spent.**
 
 ### Days
@@ -224,36 +231,36 @@ The plot is emptied (stays tilled), the item goes into the inventory (+1), and i
 
 ### Sleep
 
-- Only from the bed in your own home.
+- Only from your bed in the kids' room (not Liza's bed or Dad's).
 - **During the tutorial**, sleep is allowed only in steps `sleep1` and `sleep2`. Otherwise: "Még nem vagy álmos! Előbb ezt csináld:" ("You're not sleepy yet! Do this first:") + the current goal.
 - **In free play**, sleep is always allowed and always voluntary.
 - A picker with moon and bed icons offers two cards: a moon (yes, sleep) and a cross (not yet).
 - **The night (`night()`)**, in this order: watered crops grow one stage; all plots dry; the apple tree refills to 5; `day + 1`.
-- Then: wake beside the bed, save, a "N. nap" ("Day N") banner. If no quest step completes: "Jó reggelt! Nézd meg, mi nőtt a kertben!" ("Good morning! Look what grew in the garden!").
+- Then: wake beside your bed in the kids' room (`WAKE`), save, a "N. nap" ("Day N") banner. If no quest step completes: "Jó reggelt! Nézd meg, mi nőtt a kertben!" ("Good morning! Look what grew in the garden!").
 - Sleep is the only way crops grow and the tree refills.
 
 ---
 
 ## 8. Talking and gifts
 
-### Nagyi (`talkNagyi`)
+### Apa (`talkApa`)
 
 1. Talking sends a `talk` event to the quest system. If that completes the current step, the step's closing lines play and nothing else happens.
 2. **During the tutorial**, if the step did not complete:
-   - In step `apples` with 1 or 2 apples she says how many more are needed, e.g. "Már van két almád. Még egy kell!" ("You already have two apples. One more needed!"). With none she says "Rázd meg a fát, és hozz három almát!" ("Shake the tree and bring three apples!").
-   - Otherwise she repeats the current goal.
-3. **In free play**, she takes **all** gifts at once, in the order apple, tök, répa, eper. For each kind:
+   - In step `apples` with 1 or 2 apples he says how many more are needed, e.g. "Már van két almád. Még egy kell!" ("You already have two apples. One more needed!"). With none he says "Rázd meg a fát, és hozz három almát!" ("Shake the tree and bring three apples!").
+   - Otherwise he repeats the current goal.
+3. **In free play**, he takes **all** gifts at once, in the order apple, tök, répa, eper. For each kind:
    - The count goes to 0 and hearts go up by the count.
    - **2–8 items:** a counting line. Icons appear one by one every 0.8 s with a pop, under the text line with the number words: "Egy, kettő, három alma! A betűvel kezdődik. Köszönöm!" ("One, two, three apples! It starts with A. Thank you!").
    - **1 item, or more than 8:** a plain line, e.g. "Répa! R betűvel kezdődik. Köszönöm!" ("Carrot! It starts with R. Thank you!"). Above 8 there is no counting animation.
-   - If there was nothing to give, she says the next of 6 rotating chat lines (`FREE_CHAT`).
-- The child cannot choose what to give. Nagyi reacts the same way to any amount or mix.
+   - If there was nothing to give, he says the next of 6 rotating chat lines (`FREE_CHAT`): a nice day; bring something from the garden and he'll name the letter; remember to water; new apples every morning; "Este mesét olvasok neked és Lizának." ("In the evening I'll read a story to you and Liza."); go to sleep if tired.
+- The child cannot choose what to give. Apa reacts the same way to any amount or mix.
 
-### Öcsi (`talkOcsi`)
+### Liza (`talkLiza`)
 
-Cycles through 6 lines (`OCSI_CHAT`): introduction, counting three apples, the cow says moo, "A, mint alma!" ("A as in apple!"), "Holnap én is ültetek magot!" ("Tomorrow I'll plant a seed too!"), and a line about the sun. No events, no effect on the game.
+Cycles through 7 lines (`LIZA_CHAT`): "Szia! Játszol velem?" ("Hi! Will you play with me?"), "L, mint Liza! Ez az én betűm!" ("L as in Liza! That's my letter!"), counting three apples, the cow says moo, "A, mint alma!" ("A as in apple!"), "Holnap én is ültetek magot!" ("Tomorrow I'll plant a seed too!"), and a line about the sun. No events, no effect on the game.
 
-The chat counters for both characters are **not saved**, so they restart (and Öcsi introduces himself again) after every reload.
+The chat counters for both characters are **not saved**, so they restart (and Liza asks you to play again) after every reload.
 
 ---
 
@@ -263,21 +270,21 @@ Curriculum subjects follow the table in `docs/ROADMAP.md` (NAT 2020 / kerettante
 
 | Element in the game | What it does | Curriculum subject | Depth today |
 |---|---|---|---|
-| Seed picker in step `plantT` | "Which seed starts like tehén?" (asked in Nagyi's lines); a wrong pick gets a gentle sound and a short letter hint (R ≠ T) | Hungarian: hearing the first sound of a word | One letter (T), one time; with no voice, matched by the letter on the card |
+| Seed picker in step `plantT` | "Which seed starts like tehén?" (asked in Apa's lines); a wrong pick gets a gentle sound and a short letter hint (R ≠ T) | Hungarian: hearing the first sound of a word | One letter (T), one time; with no voice, matched by the letter on the card |
 | Tutorial lines `till`, `plantT`, `giveTok` | "Tök and tehén both start with T"; "T, mint tök. T, mint tehén. Megtanultad a T betűt!" ("T as in pumpkin, T as in cow. You've learned the letter T!") | Hungarian: linking sound and letter | T only |
-| Nagyi's gift lines | Names the first letter of every gift (A, T, R, E) | Hungarian: linking sound and letter | Repeats on every gift |
-| Furniture and animals (`nameThing`) | "{sound} Ez egy {name}. {L} betűvel kezdődik." ("This is a {name}. It starts with {L}."), with a letter card popping up | Hungarian: linking sound and letter | Letters A, Á, B, C, Cs, K, L, M, Ó, P, Sz, T, Ty, V. Digraphs handled |
+| Apa's gift lines | Names the first letter of every gift (A, T, R, E) | Hungarian: linking sound and letter | Repeats on every gift |
+| Furniture and animals (`nameThing`) | "{sound} Ez egy {name}. {L} betűvel kezdődik." ("This is a {name}. It starts with {L}."), with a letter card popping up | Hungarian: linking sound and letter | Letters A, Á, B, Cs, K, L, M, Ó, P, Sz, T, Ty, V. Digraphs handled |
 | Letter cards in picture rows, letters on seed cards | Visual letter shapes | Hungarian: linking sound and letter | Passive |
 | Signpost "KERT" | Shows "A táblán ez áll: KERT." ("The sign says: KERT.", garden), with K, E, R, T letter cards | Hungarian: reading short words | The only reading moment |
 | Shaking the apple tree | The inventory count goes up by one (HUD only) | Maths: counting up to 20 | Every shake, nothing counted aloud |
-| Counting lines | Icons revealed one by one, number words in the text (apples step, Öcsi, gifts of 2–8) | Maths: counting up to 20 | Up to 8 |
+| Counting lines | Icons revealed one by one, number words in the text (apples step, Liza, gifts of 2–8) | Maths: counting up to 20 | Up to 8 |
 | "Még {n} kell" in step `apples` | How many more are needed | Maths: comparing, adding, subtracting | One moment in the tutorial |
 | Day banner and welcome line | Ordinal numbers ("Második nap") | Maths (ordinals; not listed in ROADMAP) | Every morning |
 | Reward chime (so-mi-so-do) and pentatonic music | Background exposure | Music: so-mi and la | Passive, no task |
 | Crops growing with water, sleep and days | Plants need water and time | Environment: plants | The core loop |
-| Animals with their sounds | "Múú!", "Bee!"… | Environment: animals | Barn and cat |
-| Tree names | fenyőfa, nyírfa, tölgyfa (the apple tree is shaken, never named; "almafa" appears only in one Nagyi chat line) | Environment: plants | Name only, no letter line |
-| Greetings, helping Grandma, family | "Szia", "Jó reggelt", "Köszönöm", "tökfőzelék" (pumpkin stew) | Everyday Hungarian (no ROADMAP row) | Incidental |
+| Animals with their sounds | "Múú!", "Bee!"… | Environment: animals | Barn |
+| Tree names | fenyőfa, nyírfa, tölgyfa (the apple tree is shaken, never named; "almafa" appears only in one Apa chat line) | Environment: plants | Name only, no letter line |
+| Greetings, helping Dad, family | "Szia", "Jó reggelt", "Köszönöm", "tökfőzelék" (pumpkin stew) | Everyday Hungarian (no ROADMAP row) | Incidental |
 
 **Not present at all:** letter tracing, reading words beyond KERT, adding/subtracting tasks, money, left/right or above/below, shapes, measuring, rhythm (tá / ti-ti), songs or rhymes, seasons, weather, festivals.
 
@@ -302,14 +309,14 @@ All quest data is in `src/quests.js`; the engine is `emit()` and `autoCheck()` i
 ```
 
 - `s.step` is an index into the `STEPS` array. When it passes the end, `curStep()` returns null: that is free play.
-- **Events** sent with `emit(ev)`: `talk` (Nagyi only), `till`, `plant`, `water`, `shake`, `harvest`, `sleep`. Most `done` checks look at the **state** (e.g. "any plot is tilled"), not at the event. `shake` is sent but nothing listens for it.
-- **When `done` returns true:** `consume` runs → `step + 1` → save → success chime → the quest box is told to bounce (rarely seen, because the box is hidden while the closing dialog is open) → after 0.7 s the `after` lines play, **all with Nagyi's portrait** (a line could name another portrait, but none does) → when they close, `autoCheck()` tests the next step with no event.
+- **Events** sent with `emit(ev)`: `talk` (Apa only), `till`, `plant`, `water`, `shake`, `harvest`, `sleep`. Most `done` checks look at the **state** (e.g. "any plot is tilled"), not at the event. `shake` is sent but nothing listens for it.
+- **When `done` returns true:** `consume` runs → `step + 1` → save → success chime → the quest box is told to bounce (rarely seen, because the box is hidden while the closing dialog is open) → after 0.7 s the `after` lines play, **all with Apa's portrait** (a line could name another portrait, but none does) → when they close, `autoCheck()` tests the next step with no event.
 - **Chaining:** because of `autoCheck`, a step that is already satisfied completes straight away. A child who tills or plants early skips ahead, and the closing lines of several steps then play back to back.
 
 ### The quest box
 
 - A yellow box at the bottom left with a red "!" and the step's goal icons. Hidden in free play and while a dialog, picker or fade is running.
-- SELECT, or a tap on the quest box while it is shown, opens a dialog with the goal text and icons. In free play there is no box, so only SELECT works, and it shows "Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Nagyinak!" ("You can garden freely! Plant, water and take the harvest to Nagyi!") with seed, watering can and Nagyi icons.
+- SELECT, or a tap on the quest box while it is shown, opens a dialog with the goal text and icons. In free play there is no box, so only SELECT works, and it shows "Szabadon kertészkedhetsz! Ültess, öntözz, és vidd a termést Apának!" ("You can garden freely! Plant, water and take the harvest to Dad!") with seed, watering can and Apa icons.
 
 ### The tutorial chain
 
@@ -326,7 +333,7 @@ The 10 steps (`meet`, `till`, `plantT`, `water1`, `apples`, `sleep1`, `water2`, 
 - `text` is shown.
 - `icons` is the **picture sentence** shown above the box. `letter:X` makes a letter card.
 - `count` makes a counting line (icons appear one at a time, each with a pop).
-- `fanfare` plays a fanfare. `portrait` puts a face on the left (`nagyi`, `ocsi`).
+- `fanfare` plays a fanfare. `portrait` puts a face on the left (`apa`, `liza`).
 - `{name}` is replaced by the child's name, or "kis kertész" ("little gardener") if none was given.
 
 ### Behaviour
@@ -394,9 +401,9 @@ It runs on a new game, after "Start over", and from the settings menu.
 
 ### Title screen
 
-The "KALANDRA FEL!" logo, Öcsi, the hero (both the boy and the girl before one is chosen) and Nagyi at 2×, a pumpkin and a T card, and a blinking START (or FOLYTATÁS, "Continue", if a save exists). Version "v0.8".
+The "KALANDRA FEL!" logo, Liza, the hero (both the boy and the girl before one is chosen) and Apa at 2×, a pumpkin and a T card, and a blinking START (or FOLYTATÁS, "Continue", if a save exists). Version "v0.8".
 
-On start: a new game (or step 0 on day 1) gets the 3-line intro; otherwise "Szia, {name}! Folytassuk! {Ordinal} nap van." ("Hi! Let's continue! It's day N.") plus the current goal.
+On start: a new game (or step 0 on day 1) gets the 4-line intro; otherwise "Szia, {name}! Folytassuk! {Ordinal} nap van." ("Hi! Let's continue! It's day N.") plus the current goal.
 
 ---
 
@@ -407,7 +414,7 @@ What does **not** exist in the code today:
 ### Economy and resources
 - No money, prices, shop or market (ROADMAP v0.5 plans one).
 - Seeds and water are unlimited and free.
-- Items have one use: giving them to Nagyi. No eating, cooking, selling, crafting or storage.
+- Items have one use: giving them to Apa. No eating, cooking, selling, crafting or storage.
 - Hearts have no use.
 - No trade-offs: there is never a reason to choose one crop or action over another.
 
@@ -436,7 +443,8 @@ What does **not** exist in the code today:
 - Animals are furniture: no feeding, care or produce (milk, eggs, wool).
 - The pond, bushes and rocks have no use: no fishing, foraging or mining.
 - NPCs never move, have no schedules, are only on the farm, and have no individual friendship.
-- Only 4 maps.
+- Only 5 maps (the farm, three cabin rooms, the barn). Mom's house does not exist yet.
+- No household chores: the cabin furniture (bed, toy chest, firewood, plant, table) only names itself.
 
 ### Learning
 - Only T is taught on purpose. Other letters appear only incidentally.
@@ -445,16 +453,16 @@ What does **not** exist in the code today:
 
 ### Voice
 - **There is no voice.** The text-to-speech narration was removed, and the mechanics overhaul will decide what replaces it. Nothing is read aloud, so a child who can't read relies only on the picture icons, the A-button bubble and the sound effects.
-- Everything in words (dialog text, Nagyi's instructions, the "which seed starts like tehén?" question, number words, tree and furniture names) reaches only a grown-up or an early reader.
+- Everything in words (dialog text, Apa's instructions, the "which seed starts like tehén?" question, number words, tree and furniture names) reaches only a grown-up or an early reader.
 - The menus show only the highlighted card's word, so a child who can't read goes by the pictures; the wrong-seed hint is text and letter cards.
 
 ### Meta
 - One save slot, no parent/teacher view, no progress tracking, no offline support.
 
 ### Known quirks
-- The tutorial's wake-up lines (closing lines of `sleep1` and `sleep2`) carry Nagyi's portrait although she is not there.
-- Öcsi re-introduces himself after every reload.
-- Barn horseshoe and windows cannot be reached.
+- The tutorial's wake-up lines (closing lines of `sleep1` and `sleep2`) carry Apa's portrait although he is not in the kids' room.
+- Liza starts her chat lines from the first one ("Szia! Játszol velem?") after every reload.
+- Barn horseshoe and windows, and the kids' room window, cannot be reached.
 - **Possible dead end in the tutorial:** steps `water2` and `harvest` check for *any* pumpkin, not the sprout from day 1. If the child plants a second pumpkin on day 2 and waters only that one, `sleep2` ripens nothing, and step `harvest` waits for a ripe pumpkin while sleeping is not allowed. The only way out is "Újrakezdés".
 - ROADMAP's milestone numbers (v0.3–v1.0 still ahead) do not match the "v0.8" on the title screen; its "Font" row is out of date.
 
@@ -487,20 +495,20 @@ Neutral questions to decide before planning. None of these have answers yet.
 | Game state, save/load, migration | `src/game.js` | `newState`, `save`, `load`, `SAVE_KEY`, `MAX_APPLES`, `SPEED` |
 | Start, welcome, restart | `src/game.js` | `startGame`, `welcome`, `openCreate`, `restart` |
 | Quest engine | `src/game.js` | `emit`, `autoCheck`, `remindGoal`, `curStep` |
-| Quest content, crops, gifts, chat, number words | `src/quests.js` | `STEPS`, `CROPS`, `GIFTS`, `INTRO`, `FREE_CHAT`, `OCSI_CHAT`, `FREE_GOAL`, `numberWord`, `ordinal`, `firstLetter`, `NO_NAME` |
+| Quest content, crops, gifts, chat, number words | `src/quests.js` | `STEPS`, `CROPS`, `GIFTS`, `INTRO`, `FREE_CHAT`, `LIZA_CHAT`, `FREE_GOAL`, `numberWord`, `ordinal`, `firstLetter`, `NO_NAME` |
 | Movement, collision, doors | `src/game.js` | `movePlayer`, `blocked`, `feetTile`, `target`, `facingNpc`, `goThrough` |
 | Actions (what A does) | `src/game.js` | `contextAction`, `doAction`, `nameThing` |
 | Farming, seed picker | `src/game.js` | `doAction` (till/water/harvest), `openSeedPicker` |
 | Sleep and night | `src/game.js` | `sleepAllowed`, `askSleep`, `notSleepy`, `goSleep`, `night` |
-| Talking and gifts | `src/game.js` | `talkNagyi`, `talkOcsi` |
+| Talking and gifts | `src/game.js` | `talkApa`, `talkLiza` |
 | Dialog and picker | `src/game.js` | `showDialog`, `startLine`, `updateDialog`, `renderDialog`, `showPicker`, `updatePicker`, `renderPicker` |
 | Settings menu | `src/game.js` | `openMenu` |
 | HUD, quest box, banner, title | `src/game.js` | `renderHUD`, `renderBanner`, `renderTitle` |
-| Maps, tiles, furniture, doors, NPC positions, trees | `src/world.js` | `FARM`, `ROOM_ROWS`, `BARN_ROWS`, `HOME_FURN`, `NAGYI_FURN`, `BARN_FURN`, `MAPS`, `arrival`, `START`, `WAKE`, `FIELD_KEYS`, `TREE_KINDS` |
+| Maps, tiles, furniture, doors, NPC positions, trees | `src/world.js` | `FARM`, `LIVING_ROWS`, `ROOM_ROWS`, `BARN_ROWS`, `LIVING_FURN`, `KIDS_FURN`, `DAD_FURN`, `BARN_FURN`, `NAGYI_FURN` (unused), `MAPS` (with `innerDoors`), `arrival`, `START`, `WAKE`, `FIELD_KEYS`, `TREE_KINDS` |
 | Character creation | `src/create.js` | hero cards, name field, `cleanName`, `MAX_NAME` |
 | Input | `src/input.js` | key map, D-pad, taps |
 | Sound effects and music | `src/audio.js` | `sfx`, music scheduler |
 | Screen sizing, game loop | `src/main.js` | view size calculation, `dt` cap |
 | Text rendering | `src/text.js` | smooth font layer |
 | Title logo | `src/logo.js` | `drawLogo` |
-| Pixel art | `src/sprites.js`, `src/buildings.js`, `src/gfx.js`, `src/palette.js`, `src/font.js` | sprites, icons, letter cards |
+| Pixel art | `src/sprites.js` (characters incl. `APA`, `LIZA`), `src/buildings.js` (`cabin`, barn, room styles, furniture), `src/gfx.js`, `src/palette.js`, `src/font.js` | sprites, icons, letter cards |

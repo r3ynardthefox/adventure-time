@@ -31,12 +31,12 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 | Subject | Mechanic in the game | Status |
 |---|---|---|
 | Hungarian: hearing the first sound of a word | Seed picker ("which one starts like *tehén*?"), with seed packets marked T t, R r, E e | ✅ v0.1 (T) |
-| Hungarian: linking sound and letter | Nagyi names the letter of every gift ("Répa! R betűvel kezdődik"); furniture in the rooms shows its name and first letter, digraphs included (*szék – Sz*) | ✅ v0.1, rooms in v0.6 |
+| Hungarian: linking sound and letter | Apa names the letter of every gift ("Répa! R betűvel kezdődik"); furniture in the rooms shows its name and first letter, digraphs included (*szék – Sz*) | ✅ v0.1, rooms in v0.6 |
 | Hungarian: tracing letters | Trace letters on signs and seed packets with a finger | ⏳ |
 | Hungarian: reading short words | Name signs, market labels, decodable words | ⏳ |
 | Maths: counting up to 20 | Shaking apples, handing them over with a counting animation | ✅ v0.1 |
 | Maths: comparing, adding, subtracting | Market: prices shown as dot icons, "one more / one fewer", giving change | ⏳ |
-| Maths: left/right, above/below | Nagyi's directions ("the left of the well") | ⏳ |
+| Maths: left/right, above/below | Apa's directions ("the left of the well") | ⏳ |
 | Maths: shapes, measuring with everyday objects | Building fences and garden beds measured in steps | ⏳ |
 | Music: steady beat, tá / ti-ti rhythms | Hens pecking in rhythm; watering in time with the beat | ⏳ |
 | Music: so-mi and la | Reward chime (so-mi-so-do) ✅; an animal choir echo game | ⏳ |
@@ -53,6 +53,8 @@ Check the details at kerettanterv.oh.gov.hu. Because schools teach the letters i
 - **Washed-out palette ✅** (soft, low-saturation colours across the game, buttons and app icon)
 - **Voiceover removed ✅** (the browser's text-to-speech voice sounded robotic, so all narration is gone for now; the mechanics will change anyway. Feedback that was only spoken, such as tree and furniture names and the goal reminder, now opens a short dialog; a wrong seed shows a letter hint, menu cards show their word, and a tap on a card chooses it at once. Pre-readers rely on the pictures alone.)
   - Possible later: a natural recorded or neural voice. Piper's Hungarian voices (anna, berta, imre) are CC0, but the lines would have to be pre-generated as audio files (roughly 10–25 MB), and lines built while playing (the child's name, counting) would need recorded pieces or a shorter version.
+- **Family and Dad's house ✅** (the hero has a father, Apa, a mother, Anya, and one younger sister, Liza. Mom and Dad live in separate houses. Dad's house is a wooden log cabin at the edge of the forest with a living room (fireplace, sofa, bookshelf, firewood), a kids' room the hero shares with Liza, and Dad's bedroom; the bedrooms open from doors in the living room's back wall. You sleep and wake in the kids' room. Apa is now the quest giver and takes the harvest; Liza, small like Öcsi was, plays by the pond and chats ("L, mint Liza!"). Nagyi and her cottage left the farm (the art is kept for another map) and a grove grows where the cottage stood; Öcsi is gone)
+  - Planned: **household chores** (making your bed, tidying toys into the chest, bringing firewood, setting the table, feeding the animals, watering the house plant, helping Liza; ideas in `docs/STORY.md`, 3.7) and **Mom's house**, where Anya lives.
 - **v0.3 – playtesting**
   - Watch 3–5 first graders play *without help*. Note where they get stuck and what they tap.
   - See how far children get with pictures alone, and list the lines that most need a voice.

@@ -7,7 +7,7 @@ import { PAL } from './palette.js';
 import { input } from './input.js';
 import { sfx, audioSettings, setSound, setMusic, startMusic } from './audio.js';
 import {
-  STEPS, CROPS, GIFTS, INTRO, FREE_CHAT, OCSI_CHAT, FREE_GOAL, SLEEP_STEPS, NO_NAME,
+  STEPS, CROPS, GIFTS, INTRO, FREE_CHAT, LIZA_CHAT, FREE_GOAL, SLEEP_STEPS, NO_NAME,
   numberWord, numberAttr, ordinal, cap, firstLetter, letterLine,
 } from './quests.js';
 
@@ -22,7 +22,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const IDLE_SEQ = [0, 0, 0, 0, 0, 0, 1];
 const LETTER_S = 1.7; // text size of the letter on letter cards
-const IDLE_WAVE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0]; // Öcsi waves twice every 3 s
+const IDLE_WAVE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0]; // Liza waves twice every 3 s
 
 // Places on the camera axis: centre a map that is smaller than the view.
 const camAxis = (p, view, size) => (size <= view ? Math.round((size - view) / 2) : Math.round(clamp(p - view / 2, 0, size - view)));
@@ -72,12 +72,14 @@ export class Game {
     this.questFlash = 0;
     this.act = null;
     this.chatIdx = 0;
-    this.ocsiIdx = 0;
+    this.lizaIdx = 0;
     this.cam = { x: 0, y: 0 };
     this.objCache = {};
     this.appleTree = this.objectsFor('farm').find((o) => o.apples);
+    // A save from a map that is gone (Nagyi's cottage) starts at the front door.
+    const known = !!MAPS[this.s.map];
     this.setMap(this.s.map);
-    if (this.blocked(this.s.px, this.s.py)) this.placeAt(START);
+    if (!known || this.blocked(this.s.px, this.s.py)) this.placeAt(START);
   }
 
   objectsFor(id) { return (this.objCache[id] ||= buildObjects(MAPS[id])); }
@@ -200,7 +202,7 @@ export class Game {
     this.save();
     sfx.success();
     this.questFlash = 1.5;
-    this.showDialog(st.after.map((l) => ({ portrait: 'nagyi', ...l })), () => this.autoCheck(), 0.7);
+    this.showDialog(st.after.map((l) => ({ portrait: 'apa', ...l })), () => this.autoCheck(), 0.7);
     return true;
   }
   autoCheck() {
@@ -470,7 +472,7 @@ export class Game {
     const f = a.tx != null ? s.field[`${a.tx},${a.ty}`] : null;
     const wx = a.tx * T, wy = a.ty * T;
     switch (a.kind) {
-      case 'talk': if (a.npc === 'ocsi') this.talkOcsi(); else this.talkNagyi(); break;
+      case 'talk': if (a.npc === 'liza') this.talkLiza(); else this.talkApa(); break;
       case 'shake':
         s.treeApples--;
         s.inv.apple++;
@@ -591,11 +593,12 @@ export class Game {
     s.treeApples = MAX_APPLES;
     s.day++;
   }
-  talkOcsi() {
-    const line = OCSI_CHAT[this.ocsiIdx++ % OCSI_CHAT.length];
-    this.showDialog([{ portrait: 'ocsi', ...line }], null, 0);
+  talkLiza() {
+    const line = LIZA_CHAT[this.lizaIdx++ % LIZA_CHAT.length];
+    this.showDialog([{ portrait: 'liza', ...line }], null, 0);
   }
-  talkNagyi() {
+  // Apa (Dad) gives the quests, and takes the harvest in free play.
+  talkApa() {
     if (this.emit({ type: 'talk' })) return;
     const st = this.curStep(), s = this.s;
     let lines;
@@ -627,7 +630,7 @@ export class Game {
       if (lines.length) { sfx.success(); this.save(); }
       else lines = [FREE_CHAT[this.chatIdx++ % FREE_CHAT.length]];
     }
-    this.showDialog(lines.map((l) => ({ portrait: 'nagyi', ...l })), null, 0);
+    this.showDialog(lines.map((l) => ({ portrait: 'apa', ...l })), null, 0);
   }
 
   // ------------------------------------------------------------ effects
@@ -764,6 +767,12 @@ export class Game {
       const R = this.art.room[M.style];
       const img = ch === 'W' ? (ty === 0 ? R.wallTop : R.wallLow) : ch === 'X' ? R.mat : ch === '.' ? R.floor : null;
       if (img) g.drawImage(img, x, y);
+      // a door to another room: wall behind it, the door standing on the bottom of the tile
+      else if (M.innerDoors?.[ch]) {
+        const d = this.art.furn[M.innerDoors[ch]];
+        g.drawImage(R.wallLow, x, y);
+        g.drawImage(d, x, y + T - d.height);
+      }
       // a blinking arrow below the door mat shows the way out
       else if (ch === 'E' && Math.floor(this.t * 2) % 2 === 0) this.arrowDown(x + 4, y + 2, 8, PAL.w);
       return;
@@ -842,7 +851,7 @@ export class Game {
     }
 
     // People: feet on the bottom of their tile, whatever their height.
-    // Nagyi breathes slowly; Öcsi waves now and then.
+    // Apa breathes slowly; Liza waves now and then.
     if (!opts.hidePlayer) for (const n of M.npcs || []) ents.push(
       { y: n.y + 16, draw: () => {
         const F = this.art.npcs[n.id], x = n.x - cx, y = n.y - cy;
@@ -1076,14 +1085,14 @@ export class Game {
     g.fillStyle = glow;
     g.fillRect(0, 0, W, cy + W * 0.4);
     this.textQ.push({ draw: (ctx, k) => drawLogo(ctx, k, W / 2, oy + 4, this.t, W - 24) });
-    // Öcsi, the hero (both to choose from before a game is started) and
-    // Nagyi side by side at 2x, feet on one line.
+    // Liza, the hero (both to choose from before a game is started) and
+    // Apa side by side at 2x, feet on one line.
     const fr = Math.floor(this.t * 2) % 2, base = oy + 124;
     const heroes = this.s.hero ? [this.heroArt()] : [this.art.heroes.boy, this.art.heroes.girl];
     const people = [
-      [this.art.npcs.ocsi[fr], 0],
+      [this.art.npcs.liza[fr], 0],
       ...heroes.map((h) => [h.down[fr ? 1 : 0], 0]),
-      [this.art.npcs.nagyi[0], fr],
+      [this.art.npcs.apa[0], fr],
     ];
     const pw = people.length * 36 - 4;
     let x = Math.round((W - pw) / 2);

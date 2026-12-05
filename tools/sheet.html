@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"></head><body style="background:#777;margin:8px;font:10px sans-serif">
-<canvas id="c" width="900" height="2200" style="image-rendering:pixelated"></canvas>
+<canvas id="c" width="900" height="2600" style="image-rendering:pixelated"></canvas>
 <script type="module">
 import { buildArt, letterIcon } from '../src/sprites.js';
 import { drawText } from '../src/font.js';
@@ -13,8 +13,8 @@ for(const set of Object.values(a.edges)) for(const v of Object.values(set)) put(
 x=4;y+=52;
 for(const v of Object.values(a.tiles)) (Array.isArray(v)?v:[v]).forEach(put);
 x=4;y+=52; put(a.trees.oak); put(a.trees.pine); put(a.trees.birch);
-x=4;y+=190; for(const v of Object.values(a.buildings)) put(v);
-x=4;y+=250; for(const r of Object.values(a.room)) for(const v of Object.values(r)) put(v);
+x=4;y+=190; let bh=0; for(const v of Object.values(a.buildings)){ if(x+v.width*S>900){x=4;y+=bh+6;bh=0;} bh=Math.max(bh,v.height*S); put(v); }
+x=4;y+=bh+10; for(const r of Object.values(a.room)) for(const v of Object.values(r)) put(v);
 x=4;y+=52; let rowH=0; const put2=(img)=>{ if(x+img.width*S>900){x=4;y+=rowH+6;rowH=0;} rowH=Math.max(rowH,img.height*S); put(img); };
 for(const v of Object.values(a.furn)) (Array.isArray(v)?v:[v]).forEach(put2);
 x=4;y+=rowH+10;

@@ -14,7 +14,69 @@ function pane(g, x, y, w, h, frame, band = 3, cross = true) {
 const doorstep = (g) => g.rect(31, 77, 18, 2, 'n').rect(31, 78, 18, 1, 'N');
 
 // ------------------------------------------------------------ buildings
-// The child's home: plank walls, red tiled roof with a dormer window. 80x80, door at x 32-48.
+// Dad's house at the edge of the forest: a log cabin with round log ends at
+// the corners, a wooden shingle roof, a stone chimney, green shutters and a
+// pile of firewood. 80x80, door at x 32-48.
+function cabin() {
+  const g = new Grid(80, 80);
+  // shingle roof: rows of dark wooden shingles, slightly narrower at the top
+  for (let y = 8; y <= 43; y++) {
+    const inset = Math.round((43 - y) * 0.22);
+    for (let x = 1 + inset; x <= 78 - inset; x++) {
+      const row = Math.floor((y - 8) / 4), ry = (y - 8) % 4;
+      let c = 'b';
+      if (ry === 3) c = 'd';
+      else if ((x + row * 3) % 6 === 0) c = 'd';
+      else if (ry === 0) c = 'B';
+      if (y <= 9) c = 'd';
+      g.set(x, y, c);
+    }
+  }
+  // moss on the shingles, from the forest
+  for (const [x, y] of [[14, 33], [15, 33], [22, 21], [58, 29], [59, 29], [64, 37], [30, 13], [47, 25]]) g.set(x, y, 'G').set(x + 1, y + 1, 'g');
+  // stone chimney
+  g.rect(57, 0, 10, 20, 'n');
+  g.recolor((x, y, c) => (c === 'n' && x >= 57 && x <= 66 && y < 20 && (y % 4 === 3 || (x + (Math.floor(y / 4) % 2) * 2) % 5 === 0) ? 'N' : undefined));
+  g.rect(56, 0, 12, 2, 'K').rect(57, 0, 10, 1, 'N');
+  // gable window under the ridge
+  g.rect(33, 15, 14, 12, 'd');
+  pane(g, 35, 17, 10, 8, 'd', 2);
+  // log walls: 5 px logs with a light top, a dark seam and round ends at the corners
+  for (let y = 44; y < 74; y++) {
+    const ry = (y - 44) % 5;
+    for (let x = 4; x <= 75; x++) g.set(x, y, ry === 0 ? 'B' : ry === 4 ? 'd' : 'b');
+  }
+  g.recolor((x, y, c) => (c === 'b' && y >= 44 && y < 74 && (x * 7 + Math.floor((y - 44) / 5) * 11) % 23 === 0 ? 'd' : undefined));
+  for (let y = 44; y < 74; y += 5) {
+    for (const x of [3, 76]) g.ellipse(x + 0.5, y + 2.5, 3, 2.6, 'B').set(x, y + 2, 'b').set(x + 1, y + 2, 'b').set(x, y + 3, 'd');
+  }
+  // eave shadow
+  g.rect(4, 44, 72, 1, 'd');
+  // stone base
+  g.rect(3, 74, 74, 4, 'n');
+  g.recolor((x, y, c) => (c === 'n' && y >= 74 && (y === 77 || (x + (y === 76 ? 3 : 0)) % 6 === 0) ? 'N' : undefined));
+  // windows with green shutters
+  for (const wx of [11, 56]) {
+    pane(g, wx, 51, 12, 11, 'd');
+    g.rect(wx - 5, 50, 4, 13, 'G').rect(wx + 13, 50, 4, 13, 'G');
+    g.rect(wx - 4, 52, 2, 1, 'j').rect(wx - 4, 59, 2, 1, 'j').rect(wx + 14, 52, 2, 1, 'j').rect(wx + 14, 59, 2, 1, 'j');
+    g.rect(wx - 2, 63, 16, 2, 'd');
+  }
+  // plank door with iron hinges
+  g.rect(33, 50, 14, 27, 'd');
+  g.rect(34, 51, 12, 26, 'b');
+  for (const x of [37, 40, 43]) g.rect(x, 51, 1, 26, 'd');
+  g.rect(34, 51, 12, 1, 'B');
+  g.rect(34, 55, 6, 1, 'K').rect(34, 70, 6, 1, 'K');
+  g.set(44, 63, 'y').set(44, 64, 'Y');
+  // firewood stacked by the wall (log ends)
+  for (const [x, y] of [[66, 70], [71, 70], [68.5, 66]]) g.ellipse(x + 2.5, y + 2.5, 2.6, 2.6, 'B').set(Math.floor(x + 2), Math.floor(y + 2), 'b').set(Math.floor(x + 2), Math.floor(y + 3), 'O');
+  doorstep(g);
+  return g.outline('k');
+}
+
+// The old home (plank walls, red tiled roof with a dormer window). Not on any
+// map right now; kept for later (maybe Mom's house). 80x80, door at x 32-48.
 function home() {
   const g = new Grid(80, 80);
   for (let y = 6; y <= 43; y++) {
@@ -140,6 +202,23 @@ function barn() {
 // Each room style draws its own walls and floor; every top wall gets the same
 // ceiling beam and every floor the same door mat.
 const ROOM_STYLES = {
+  // Dad's log cabin: round logs on the walls, dark wide floorboards.
+  cabin() {
+    const logs = (g, y0, y1) => {
+      for (let y = y0; y < y1; y++) {
+        const ry = (y + 2) % 5;
+        for (let x = 0; x < 16; x++) g.set(x, y, ry === 0 ? 'B' : ry === 4 ? 'd' : 'b');
+      }
+      g.set(5, y0 + 3, 'd').set(12, y0 + 8 < y1 ? y0 + 8 : y0 + 3, 'd');
+      return g;
+    };
+    const wallTop = logs(new Grid(16, 16), 0, 16);
+    const wallLow = logs(new Grid(16, 16), 0, 13).rect(0, 13, 16, 1, 'd').rect(0, 14, 16, 2, 'Z');
+    const floor = new Grid(16, 16).rect(0, 0, 16, 16, 'b');
+    for (let r = 0; r < 4; r++) floor.rect(0, r * 4 + 3, 16, 1, 'd').rect((r * 5 + 6) % 16, r * 4, 1, 3, 'd');
+    floor.set(3, 1, 'B').set(4, 1, 'B').set(11, 9, 'B').set(7, 13, 'B');
+    return { wallTop, wallLow, floor };
+  },
   home() {
     const paper = (g, y1) => g.rect(0, 0, 16, y1, 't').recolor((x, y) => (x % 4 === 0 && y < y1 ? 'T' : undefined));
     const wallTop = paper(new Grid(16, 16), 16);
@@ -177,6 +256,23 @@ function roomTiles(style) {
   mat.recolor((x, y, c) => (c === 'o' && (x + y) % 4 === 0 ? 'O' : undefined));
   for (let x = 2; x < 14; x += 2) mat.set(x, 2, 'n').set(x + 1, 13, 'n');
   return { ...t, mat };
+}
+
+// A door in a room's back wall, leading to another room. 16x28; it stands on
+// the bottom of the wall tile and reaches up into the wall above. `star`: a
+// little painted star (the children's room).
+function innerDoor(star) {
+  const g = new Grid(16, 28);
+  g.rect(1, 1, 14, 27, 'd');
+  g.rect(2, 2, 12, 26, 'b');
+  for (const x of [5, 8, 11]) g.rect(x, 2, 1, 26, 'd');
+  g.rect(2, 2, 12, 1, 'B');
+  g.set(12, 15, 'y').set(12, 16, 'Y');
+  if (star) {
+    g.rect(7, 6, 2, 1, 'y').rect(5, 7, 6, 1, 'y').rect(6, 8, 4, 1, 'y').rect(6, 9, 1, 1, 'y').rect(9, 9, 1, 1, 'y');
+    g.set(7, 5, 'y').set(8, 5, 'y');
+  }
+  return g.outline('k');
 }
 
 // ------------------------------------------------------------ furniture
@@ -405,12 +501,92 @@ function horseshoe() {
   return g.outline('k');
 }
 
+// A stone fireplace (kandalló) with a fire and a wooden mantel.
+function fireplace() {
+  const g = new Grid(36, 48);
+  // chimney breast up the wall
+  g.rect(9, 1, 18, 20, 'n');
+  // the hearth
+  g.rect(2, 20, 32, 26, 'n');
+  g.recolor((x, y, c) => (c === 'n' && (y % 5 === 4 || (x + (Math.floor(y / 5) % 2) * 3) % 7 === 0) ? 'N' : undefined));
+  g.rect(1, 18, 34, 3, 'b').rect(1, 18, 34, 1, 'B').rect(1, 20, 34, 1, 'd');
+  // opening and fire
+  g.ellipse(18, 32, 9, 7, 'k').rect(9, 32, 18, 11, 'k');
+  g.rect(11, 40, 14, 2, 'd');
+  g.poly([[12, 40], [15, 31], [18, 36], [21, 29], [24, 40]], 'O');
+  g.poly([[14, 40], [16, 34], [18, 38], [21, 33], [22, 40]], 'o');
+  g.rect(16, 37, 4, 3, 'y');
+  g.rect(1, 43, 34, 4, 'K').rect(1, 43, 34, 1, 'N');
+  // a candle and a little picture on the mantel
+  g.rect(5, 14, 2, 4, 'w').set(5, 13, 'y');
+  g.rect(26, 11, 7, 7, 'd').rect(27, 12, 5, 5, 'c').rect(27, 15, 5, 2, 'g');
+  return g.outline('k');
+}
+// A cosy sofa (kanapé) with two cushions.
+function sofa() {
+  const g = new Grid(34, 26);
+  g.rect(3, 2, 28, 12, 'r').rect(3, 2, 28, 1, 'p');
+  g.rect(1, 9, 6, 12, 'R').rect(27, 9, 6, 12, 'R').rect(1, 9, 6, 1, 'r').rect(27, 9, 6, 1, 'r');
+  g.rect(7, 13, 20, 7, 'r').rect(7, 13, 20, 1, 'p').rect(16, 13, 1, 7, 'R');
+  g.rect(8, 6, 7, 6, 'y').rect(19, 6, 7, 6, 'C').rect(8, 6, 7, 1, 'w').rect(19, 6, 7, 1, 'c');
+  g.rect(1, 20, 32, 2, 'R');
+  g.rect(3, 22, 2, 3, 'd').rect(29, 22, 2, 3, 'd');
+  return g.outline('k');
+}
+// A big bed for two (Dad's), with two pillows and a green quilt.
+function bedDouble() {
+  const g = new Grid(34, 38);
+  g.rect(1, 2, 32, 11, 'b').rect(2, 1, 30, 1, 'b').rect(3, 3, 28, 7, 'B').rect(1, 12, 32, 1, 'd');
+  g.rect(1, 13, 32, 21, 'b');
+  g.rect(2, 13, 30, 6, 'w').rect(2, 18, 30, 1, 'n').rect(16, 13, 1, 6, 'n').rect(4, 14, 5, 1, 'n').rect(19, 14, 5, 1, 'n');
+  g.rect(2, 19, 30, 14, 'g').rect(2, 19, 30, 2, 'w').rect(2, 21, 30, 1, 'n');
+  g.recolor((x, y, c) => (c === 'g' && y > 22 && ((x + y) % 6 === 0 || (x - y + 60) % 6 === 0) ? 'G' : undefined));
+  g.rect(2, 31, 30, 2, 'G');
+  g.rect(1, 33, 32, 4, 'd').rect(1, 33, 32, 1, 'b');
+  return g.outline('k');
+}
+// A teddy bear (maci) sitting on the floor.
+function teddy() {
+  const g = new Grid(16, 18);
+  g.circle(4, 3, 2, 'O').circle(11, 3, 2, 'O');
+  g.ellipse(7.5, 6.5, 5, 4.5, 'o');
+  g.ellipse(7.5, 13, 5.5, 4.5, 'o').ellipse(7.5, 13.5, 3, 2.8, 't');
+  g.circle(2.5, 12, 1.8, 'O').circle(12.5, 12, 1.8, 'O');
+  g.circle(4.5, 16, 2, 'O').circle(10.5, 16, 2, 'O');
+  g.set(5, 6, 'k').set(10, 6, 'k').rect(7, 8, 2, 1, 'k').set(4, 3, 't').set(11, 3, 't');
+  g.rect(5, 10, 6, 1, 'r');
+  return g.outline('k');
+}
+// Firewood (tűzifa): a stack of split logs.
+function firewood() {
+  const g = new Grid(20, 18);
+  // log ends, three at the bottom, two on top, one on the top: bark, wood, rings
+  for (const [cx, cy] of [[4, 13], [10, 13], [16, 13], [7, 8.5], [13, 8.5], [10, 4]]) {
+    g.ellipse(cx, cy, 3.4, 3.4, 'd').ellipse(cx, cy, 2.5, 2.5, 'B');
+    g.set(Math.floor(cx - 1), Math.floor(cy - 1), 'b').set(Math.floor(cx), Math.floor(cy - 1), 'b');
+    g.set(Math.floor(cx - 1), Math.floor(cy), 'b').set(Math.floor(cx), Math.floor(cy), 'b');
+  }
+  return g.outline('k');
+}
+// A bookshelf on the wall (könyvespolc).
+function bookshelf() {
+  const g = new Grid(34, 22);
+  g.rect(1, 1, 32, 20, 'd').rect(2, 2, 30, 18, 'Z');
+  g.rect(2, 10, 30, 2, 'b').rect(2, 19, 30, 2, 'b');
+  const books = ['r', 'C', 'y', 'g', 'v', 'o', 'R', 'c', 'G'];
+  let x = 3, i = 0;
+  while (x < 30) { const w = 2 + (i % 2); g.rect(x, 3 + (i % 3 === 0 ? 1 : 0), w, 7 - (i % 3 === 0 ? 1 : 0), books[i % books.length]); x += w + (i % 4 === 3 ? 1 : 0); i++; }
+  x = 4; i = 3;
+  while (x < 28) { const w = 2 + (i % 2); g.rect(x, 13 + (i % 2), w, 6 - (i % 2), books[i % books.length]); x += w; i++; }
+  return g.outline('k');
+}
+
 // Returns Grids (and [frame0, frame1] pairs for animals); sprites.js turns them into canvases.
 export function buildBuildings({ foliage }) {
   const ch = chair();
   const frames = (fn) => [fn(0), fn(1)];
   return {
-    buildings: { home: home(), cottage: cottage(), barn: barn() },
+    buildings: { cabin: cabin(), home: home(), cottage: cottage(), barn: barn() },
     room: Object.fromEntries(Object.keys(ROOM_STYLES).map((s) => [s, roomTiles(s)])),
     furn: {
       bed: bed('C', 'X'), bedRed: bed('r', 'R'), wardrobe: wardrobe(), stove: stove(), kemence: kemence(),
@@ -420,6 +596,9 @@ export function buildBuildings({ foliage }) {
       rug: rug('r', 'R', 'y'), rugNagyi: rug('G', 'j', 'y'),
       cat: cat(), cow: frames(cow), horse: frames(horse), pig: frames(pig), sheep: frames(sheep), hen: frames(hen),
       chicks: chicks(), hay: hay(), trough: trough(), stall: stall(), horseshoe: horseshoe(),
+      bedLiza: bed('p', 'r'), bedDouble: bedDouble(), fireplace: fireplace(), sofa: sofa(), teddy: teddy(),
+      firewood: firewood(), bookshelf: bookshelf(), door: innerDoor(false), doorKids: innerDoor(true),
+      rugKids: rug('v', 'V', 'w'), rugCabin: rug('O', 'd', 'y'),
     },
   };
 }

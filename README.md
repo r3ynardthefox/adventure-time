@@ -1,6 +1,6 @@
 # Kalandra fel! 🌱
 
-A cozy retro farming RPG for Hungarian 1st graders (ages 6–7). The player grows vegetables, helps Nagyi (Grandma), plays with Öcsi (little brother) and learns letters, counting and songs along the way. It is built for children who **can't read yet**: every instruction appears as a row of pictures. There is no voice for now, so the words on screen are for a grown-up or an early reader.
+A cozy retro farming RPG for Hungarian 1st graders (ages 6–7). The player lives with Apa (Dad) and little sister Liza in a log cabin at the edge of the forest, grows vegetables, helps Apa in the garden, plays with Liza and learns letters, counting and songs along the way. It is built for children who **can't read yet**: every instruction appears as a row of pictures. There is no voice for now, so the words on screen are for a grown-up or an early reader.
 
 - Runs in the browser and is built for a portrait phone screen (tested on an emulated iPhone 13 mini).
 - Plain JavaScript and Canvas: no engine, no build step, no dependencies.
@@ -49,7 +49,7 @@ src/quests.js         ALL quest text and quest steps (content as data)
 src/world.js          the maps (farm and rooms, one character per tile), doors, furniture
 src/sprites.js        pixel art: characters, ground, trees, icons
 src/create.js         the start screens: choose boy or girl, type a name (phone keyboard)
-src/buildings.js      pixel art: houses, barn, room walls and floors, furniture
+src/buildings.js      pixel art: Dad's log cabin, barn, room walls and floors, furniture
 src/gfx.js            mini pixel-art toolkit (shapes, auto-outline)
 src/logo.js           the title logo (cartoon letters on an arch)
 src/text.js           on-screen text: a smooth rounded font drawn at full screen resolution
@@ -61,6 +61,6 @@ tools/make-icons.*    regenerate the app icons from the sprites
 docs/ROADMAP.md       plan, curriculum mapping, next steps
 ```
 
-**To add a quest,** edit `src/quests.js`. Each step has a `goal` (pictures and a short text), a `done(game, event)` check and the `after` lines Nagyi says when the step is complete.
+**To add a quest,** edit `src/quests.js`. Each step has a `goal` (pictures and a short text), a `done(game, event)` check and the `after` lines Apa says when the step is complete.
 
 **To draw a sprite,** add a 16×16 string grid in `src/sprites.js` using the palette letters from `src/palette.js`, then open `tools/sheet.html` to preview it.

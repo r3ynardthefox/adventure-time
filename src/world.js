@@ -6,10 +6,11 @@
 // Farm legend:
 //   B forest border   . grass   , flowers   = path   ~ pond
 //   F fence           p field (can be hoed)
-//   H building (solid)   D door of your home   N door of Nagyi's house   R barn door (closed)
+//   H building (solid)   D door of Dad's house (the log cabin)   R barn door (closed)
 //   T apple tree trunk   P pine   Y birch   Q oak   u bush   o rock   S signpost
 // Room legend:
 //   W wall   . floor   X door mat   E way out (walk down off the mat)   (space) nothing
+//   K L doors in the back wall to other rooms (walk up into them)
 export const TILE = 16;
 
 const FARM = [
@@ -26,17 +27,31 @@ const FARM = [
   'B.......=..FFFFFFFF.....,....B',
   'B......S=..FppppppF..........B',
   'B.......====ppppppF.......u..B',
-  'B...,...=..FppppppF..........B',
-  'B.......=..FppppppF..........B',
-  'B..,.o..=..FFFFFFFF.....,....B',
-  'B.HHHHH.=...........o........B',
-  'B.HHHHH.=...........~~~~.....B',
-  'B.HHHHH.=....,.....~~~~~..Y..B',
-  'B.HHHHH.=..........~~~~~.....B',
-  'B.HHNHH.=...P........~~~.....B',
-  'B...=====.....,..........u...B',
-  'B.Y.......,..........,.......B',
+  'B...,......FppppppF..........B',
+  'B..........FppppppF..........B',
+  'B..,.o.....FFFFFFFF.....,....B',
+  'B..P...u............o........B',
+  'B.P..Y.....,........~~~~.....B',
+  'BP..P..u.....,.....~~~~~..Y..B',
+  'B.Y..P.............~~~~~.....B',
+  'BP.u..Y.....P........~~~.....B',
+  'B.P..P........,..........u...B',
+  'B.Y.P.....,..........,.......B',
   'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+];
+
+// Dad's house: the living room (front door at the bottom, a door to each
+// bedroom in the back wall), the children's room and Dad's bedroom.
+const LIVING_ROWS = [
+  'WWWWWWWWWWWW',
+  'WWWKWWWWWLWW',
+  '............',
+  '............',
+  '............',
+  '............',
+  '............',
+  '.....X......',
+  '     E      ',
 ];
 
 const ROOM_ROWS = [
@@ -69,21 +84,42 @@ const BARN_ROWS = [
 // a name says it and its first letter; `sound` is said first (animals).
 const piece = (img, tx, ty, name, more = {}) => ({ img, tx, ty, w: 1, h: 1, name, ...more });
 
-const HOME_FURN = [
+const LIVING_FURN = [
+  piece('window', 1, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
+  piece('fireplace', 5, 2, 'kandalló', { w: 2 }),
+  piece('firewood', 7, 2, 'farakás'),
+  piece('bookshelf', 10, 0, 'könyvespolc', { w: 2, h: 2, wall: true, oy: 4 }),
+  piece('sofa', 1, 4, 'kanapé', { w: 2 }),
+  piece('table', 8, 4, 'asztal', { w: 2 }),
+  piece('chair', 7, 4, 'szék'),
+  piece('chairR', 10, 4, 'szék'),
+  piece('plant', 11, 6, 'virág'),
+  piece('rugCabin', 3, 4, null, { w: 4, h: 2, flat: true }),
+];
+
+// The children's room: your bed (where you sleep) and Liza's.
+const KIDS_FURN = [
   piece('bed', 1, 2, 'ágy', { h: 2, bed: true }),
   piece('wardrobe', 3, 2, 'szekrény'),
-  piece('clock', 2, 0, 'óra', { h: 2, wall: true, oy: 7 }),
-  piece('window', 5, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
   piece('window', 7, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
-  piece('stove', 8, 2, 'kályha'),
-  piece('table', 5, 4, 'asztal', { w: 2 }),
-  piece('chair', 4, 4, 'szék'),
-  piece('chairR', 7, 4, 'szék'),
-  piece('plant', 8, 6, 'virág'),
+  piece('chest', 5, 2, 'láda'),
+  piece('teddy', 6, 2, 'maci'),
+  piece('bedLiza', 8, 2, 'ágy', { h: 2 }),
+  piece('rugKids', 3, 4, null, { w: 4, h: 2, flat: true }),
+];
+
+const DAD_FURN = [
+  piece('bedDouble', 1, 2, 'ágy', { w: 2, h: 2 }),
+  piece('clock', 3, 0, 'óra', { h: 2, wall: true, oy: 7 }),
+  piece('wardrobe', 4, 2, 'szekrény'),
+  piece('window', 6, 0, 'ablak', { h: 2, wall: true, oy: 6 }),
+  piece('chest', 7, 2, 'láda'),
+  piece('plant', 8, 2, 'virág'),
   piece('rug', 3, 5, null, { w: 4, h: 2, flat: true }),
 ];
 
-const NAGYI_FURN = [
+// Nagyi's room: not on any map right now (kept for another map later).
+export const NAGYI_FURN = [
   piece('kemence', 1, 2, 'kemence', { w: 2 }),
   piece('cat', 3, 2, 'cica', { sound: 'Miau!' }),
   piece('shelf', 4, 0, 'polc', { w: 2, h: 2, wall: true, oy: 10 }),
@@ -138,22 +174,25 @@ function makeMap(id, rows, { solid, doors = {}, furniture = [], buildings = [], 
 export const MAPS = {
   farm: makeMap('farm', FARM, {
     style: 'farm',
-    solid: 'BHDNRTPYQuF~So',
-    doors: { D: 'home', N: 'nagyi', R: 'barn' },
+    solid: 'BHDRTPYQuF~So',
+    doors: { D: 'home', R: 'barn' },
     // Buildings are drawn as single big sprites standing on their H tiles.
     buildings: [
-      { img: 'home', tx: 2, ty: 2, w: 5, h: 5 },
+      { img: 'cabin', tx: 2, ty: 2, w: 5, h: 5 },
       { img: 'barn', tx: 20, ty: 2, w: 6, h: 5 },
-      { img: 'cottage', tx: 2, ty: 16, w: 5, h: 5 },
     ],
-    // People standing around: Nagyi (grown-up) and Öcsi (little brother).
+    // People standing around: Apa (Dad, grown-up) and Liza (little sister).
     npcs: [
-      { id: 'nagyi', x: 6 * TILE, y: 12 * TILE },
-      { id: 'ocsi', x: 18 * TILE, y: 16 * TILE },
+      { id: 'apa', x: 6 * TILE, y: 12 * TILE },
+      { id: 'liza', x: 18 * TILE, y: 16 * TILE },
     ],
   }),
-  home: makeMap('home', ROOM_ROWS, { style: 'home', solid: 'W E', doors: { E: 'farm' }, furniture: HOME_FURN }),
-  nagyi: makeMap('nagyi', ROOM_ROWS, { style: 'nagyi', solid: 'W E', doors: { E: 'farm' }, furniture: NAGYI_FURN }),
+  // Dad's house. `innerDoors` says which door sprite each back-wall door uses.
+  home: makeMap('home', LIVING_ROWS, {
+    style: 'cabin', solid: 'W EKL', doors: { E: 'farm', K: 'kids', L: 'dad' }, innerDoors: { K: 'doorKids', L: 'door' }, furniture: LIVING_FURN,
+  }),
+  kids: makeMap('kids', ROOM_ROWS, { style: 'cabin', solid: 'W E', doors: { E: 'home' }, furniture: KIDS_FURN }),
+  dad: makeMap('dad', ROOM_ROWS, { style: 'cabin', solid: 'W E', doors: { E: 'home' }, furniture: DAD_FURN }),
   barn: makeMap('barn', BARN_ROWS, { style: 'barn', solid: 'W E', doors: { E: 'farm' }, furniture: BARN_FURN }),
 };
 
@@ -171,10 +210,10 @@ export function arrival(to, from) {
   }
   throw new Error(`no door from ${from} into ${to}`);
 }
-// A new game starts outside your front door; you wake up beside your bed.
+// A new game starts outside the front door; you wake up beside your bed.
 export const START = arrival('farm', 'home');
-const bed = MAPS.home.furniture.find((f) => f.bed);
-export const WAKE = { map: 'home', x: (bed.tx + bed.w) * TILE, y: (bed.ty + bed.h - 1) * TILE, dir: 'down' };
+const bed = MAPS.kids.furniture.find((f) => f.bed);
+export const WAKE = { map: 'kids', x: (bed.tx + bed.w) * TILE, y: (bed.ty + bed.h - 1) * TILE, dir: 'down' };
 // The garden plots in reading order; saves store the field in this order.
 export const FIELD_KEYS = [];
 for (let y = 0; y < MAPS.farm.h; y++) for (let x = 0; x < MAPS.farm.w; x++) if (MAPS.farm.tile(x, y) === 'p') FIELD_KEYS.push(`${x},${y}`);
